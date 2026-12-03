@@ -34,7 +34,6 @@ def _isolate_offline_tests(monkeypatch: pytest.MonkeyPatch, request: pytest.Fixt
         "INMETECH_API_KEY",
         "GROQ_API_KEY",
         "LLM_API_KEY",
-        "GROQ_API_KEY",
         "OPENROUTER_API_KEY",
         "PLANNER_API_KEY",
         "RESEARCHER_API_KEY",
@@ -52,17 +51,6 @@ def _isolate_offline_tests(monkeypatch: pytest.MonkeyPatch, request: pytest.Fixt
     monkeypatch.setattr("dotenv.load_dotenv", lambda *args, **kwargs: False)
 
     try:
-        from legal.research import llm as research_llm
-
-        def _offline_get_llm(*args, **kwargs):
-            raise ConnectionError("Offline test mode: live LLM disabled")
-
-        monkeypatch.setattr(research_llm, "llm", None)
-        monkeypatch.setattr(research_llm, "get_llm", _offline_get_llm)
-    except ImportError:
-        pass
-
-    try:
         from legal.answer import pipeline as answer_pipeline
         from legal.api import app as api_app
 
@@ -74,29 +62,6 @@ def _isolate_offline_tests(monkeypatch: pytest.MonkeyPatch, request: pytest.Fixt
 
         monkeypatch.setattr(answer_pipeline, "build_answer_pipeline", _offline_build_answer_pipeline)
         monkeypatch.setattr(api_app, "build_answer_pipeline", _offline_build_answer_pipeline)
-    except ImportError:
-        pass
-
-    try:
-        import httpx
-        from legal.research.schemas.research import SearchStatus
-        from legal.research.tools import page_extractor, search
-
-        orig_fetch = page_extractor.fetch_page_content
-
-        def _offline_fetch_page_content(url: str, timeout: float = 6.0, client=None):
-            if client is None or (
-                isinstance(client, httpx.Client)
-                and not isinstance(
-                    getattr(client, "_transport", None),
-                    (httpx.MockTransport, httpx.ASGITransport),
-                )
-            ):
-                return "", SearchStatus.FETCH_FAILED
-            return orig_fetch(url, timeout=timeout, client=client)
-
-        monkeypatch.setattr(page_extractor, "fetch_page_content", _offline_fetch_page_content)
-        monkeypatch.setattr(search, "fetch_page_content", _offline_fetch_page_content)
     except ImportError:
         pass
 
