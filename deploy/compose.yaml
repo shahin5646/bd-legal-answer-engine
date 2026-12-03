@@ -1,0 +1,112 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: bd-legal-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-legal}
+      POSTGRES_USER: ${POSTGRES_USER:-legal}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-legal}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-legal} -d ${POSTGRES_DB:-legal}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis/redis-stack-server:7.4.0-v1
+    container_name: bd-legal-redis
+    ports:
+      - "${REDIS_PORT:-6380}:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  worker-1:
+    image: python:3.12-slim
+    container_name: bd-legal-worker-1
+    profiles: ["workers"]
+    working_dir: /app
+    volumes:
+      - ..:/app
+    environment:
+      WORKER_ID: worker-1
+      CRAWL_WORKERS: "3"
+      DATABASE_URL: postgresql://${POSTGRES_USER:-legal}:${POSTGRES_PASSWORD:-legal}@postgres:5432/${POSTGRES_DB:-legal}
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: ["python", "-m", "legal.cli", "crawl"]
+
+  worker-2:
+    image: python:3.12-slim
+    container_name: bd-legal-worker-2
+    profiles: ["workers"]
+    working_dir: /app
+    volumes:
+      - ..:/app
+    environment:
+      WORKER_ID: worker-2
+      CRAWL_WORKERS: "3"
+      DATABASE_URL: postgresql://${POSTGRES_USER:-legal}:${POSTGRES_PASSWORD:-legal}@postgres:5432/${POSTGRES_DB:-legal}
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: ["python", "-m", "legal.cli", "crawl"]
+
+  worker-3:
+    image: python:3.12-slim
+    container_name: bd-legal-worker-3
+    profiles: ["workers"]
+    working_dir: /app
+    volumes:
+      - ..:/app
+    environment:
+      WORKER_ID: worker-3
+      CRAWL_WORKERS: "3"
+      DATABASE_URL: postgresql://${POSTGRES_USER:-legal}:${POSTGRES_PASSWORD:-legal}@postgres:5432/${POSTGRES_DB:-legal}
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: ["python", "-m", "legal.cli", "crawl"]
+
+  app:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    container_name: bd-legal-api
+    profiles: ["app"]
+    ports:
+      - "8000:8000"
+    environment:
+      ENVIRONMENT: ${ENVIRONMENT:-production}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:5173}
+      DATABASE_URL_READONLY: postgresql://legal_answer_ro:${LEGAL_ANSWER_RO_PASSWORD:?set LEGAL_ANSWER_RO_PASSWORD}@postgres:5432/${POSTGRES_DB:-legal}
+      DATABASE_URL: postgresql://legal_answer_ro:${LEGAL_ANSWER_RO_PASSWORD:?set LEGAL_ANSWER_RO_PASSWORD}@postgres:5432/${POSTGRES_DB:-legal}
+      REDIS_URL: redis://redis:6379/0
+      INDEX_VERSION: ${INDEX_VERSION:-idx_v1}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  redisdata:

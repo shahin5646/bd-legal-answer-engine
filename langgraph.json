@@ -1,0 +1,7 @@
+{
+  "dependencies": ["."],
+  "graphs": {
+    "research_assistant": "./src/legal/research/graph/workflow.py:graph"
+  },
+  "env": ".env"
+}

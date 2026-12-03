@@ -1,0 +1,68 @@
+[project]
+name = "research-assistant-langgraph"
+version = "0.1.0"
+description = "Multi-agent Bangladesh legal research assistant built with LangGraph."
+readme = "README.md"
+authors = [
+    { name = "shahin5646", email = "shahinsmnok99@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "alembic>=1.20.1",
+    "beautifulsoup4>=4.15.0",
+    "fastapi>=0.115.0",
+    "groq>=0.37.1",
+    "httpx>=0.28.1",
+    "psycopg[binary]>=3.3.9",
+    "pydantic>=2.7.0",
+    "pydantic-settings>=2.0.0",
+    "pypdf>=6.21.4",
+    "python-dotenv>=1.2.4",
+    "redis>=5.2.0",
+    "sse-starlette>=3.0.0",
+    "starlette>=0.40.0",
+    "tenacity>=9.2.1",
+    "uvicorn[standard]>=0.30.0",
+]
+
+[project.optional-dependencies]
+e2e = [
+    "playwright>=1.50.0",
+]
+bge-m3 = [
+    "sentence-transformers>=3.0.0",
+]
+
+[project.scripts]
+legal = "legal.cli:main"
+
+[tool.uv]
+package = false
+
+[dependency-groups]
+dev = [
+    "pytest>=9.1.1",
+    "pytest-asyncio>=1.4.1",
+    "ruff>=0.17.1",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "."]
+testpaths = ["tests"]
+asyncio_default_fixture_loop_scope = "function"
+markers = [
+    "integration: tests requiring Docker services (Postgres/Redis)",
+    "requires_llm: tests requiring a live LLM API key",
+    "e2e: browser end-to-end tests requiring Playwright Chromium",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = [
+    "E501",  # line too long (handled by formatter)
+    "B008",  # do not perform function calls in argument defaults
+]

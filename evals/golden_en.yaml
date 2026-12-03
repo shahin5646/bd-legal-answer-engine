@@ -1,0 +1,1547 @@
+# BD Legal Answer Engine — English Golden Set (DRAFT)
+# Status: DRAFT (pending owner review of heldout rows before hash commitment)
+# Provenance: Questions hand-authored by coding assistant in scripts/build_golden_en.py (no LLM generation); gold_sections and exact_quote extracted verbatim from parsed 100-act-sample DB rows
+# Corpus version: results are for "100-act-sample"; abstain rows Q037 to Q042 are valid only for that sample and must be replaced, with a new held-out hash, when the corpus changes.
+# Note (D32): English Acts only; the ordinance repeal case (act-details-840) is covered only by the parser unit test (tests/parse/test_parser_fixtures.py).
+# Split: 30 dev / 20 heldout chosen with fixed seed 20261202 balanced across categories
+# Held-out hash command (run AFTER owner review):
+#   python -c "import hashlib, json, yaml; rows=[r for r in yaml.safe_load(open('evals/golden_en.yaml', encoding='utf-8'))['rows'] if r['split']=='heldout']; print(hashlib.sha256(json.dumps(rows, sort_keys=True, ensure_ascii=False).encode()).hexdigest())"
+
+status: DRAFT
+version: draft-1
+language: en
+corpus_version: 100-act-sample
+split_seed: 20261202
+splits:
+- dev
+- heldout
+rows:
+- id: Q001
+  category: section_lookup
+  question: How many witnesses are required when a marriage is solemnized under section
+    11 of The Special Marriage Act, 1872?
+  expected_behavior: answer
+  expected_answer: Under section 11 of The Special Marriage Act, 1872, the marriage
+    must be solemnized in the presence of the Registrar and three witnesses who signed
+    the declaration.
+  gold_sections:
+  - act_id: 3
+    act: 1 The Special Marriage Act, 1872
+    year: 1872
+    act_no: III
+    section: '11'
+    exact_quote: The marriage shall be solemnized in the presence of the Registrar
+      and of the three witnesses who signed the declaration.
+  source_urls:
+  - http://bdlaws.minlaw.gov.bd/act-details-25.html
+  gold_notes: Under section 11 of The Special Marriage Act, 1872, the marriage must
+    be solemnized in the presence of the Registrar and three witnesses who signed
+    the declaration.
+  must_contain:
+  - three witnesses
+  must_not_contain: []
+  status_expected: no_repeal_notice_found
+  corpus_version: 100-act-sample
+  labeled_by: author
+  labeled_on: '2026-12-02'
+  reviewed_by: null
+  contaminated: false
+  split: heldout
+- id: Q002
+  category: section_lookup
+  question: What does section 1 of The Hindu Widow's Re-marriage Act, 1856 state about
+    the validity of a Hindu widow's re-marriage?
+  expected_behavior: answer
+  expected_answer: Section 1 of The Hindu Widow's Re-marriage Act, 1856 provides that
+    no Hindu marriage is invalid and no issue is illegitimate merely because the woman
+    was previously married or betrothed.
+  gold_sections:
+  - act_id: 2
+    act: The Hindu Widow's Re-marriage Act, 1856
+    year: 1856
+    act_no: XV
+    section: '1'
+    exact_quote: No marriage contracted between Hindus shall be invalid,
+  source_urls:
+  - http://bdlaws.minlaw.gov.bd/act-details-9.html
+  gold_notes: Section 1 of The Hindu Widow's Re-marriage Act, 1856 provides that no
+    Hindu marriage is invalid and no issue is illegitimate merely because the woman
+    was previously married or betrothed.
+  must_contain:
+  - invalid
+  must_not_contain: []
+  status_expected: no_repeal_notice_found
+  corpus_version: 100-act-sample
+  labeled_by: author
+  labeled_on: '2026-12-02'
+  reviewed_by: null
+  contaminated: false
+  split: dev
+- id: Q003
+  category: section_lookup
+  question: Who must sign the memorandum of appointment of new trustees under section
+    3 of The Religious Societies Act, 1880?
+  expected_behavior: answer
+  expected_answer: Under section 3 of The Religious Societies Act, 1880, the memorandum
+    of appointment of new trustees must be under the hand of the chairman of the meeting.
+  gold_sections:
+  - act_id: 4
+    act: The Religious Societies Act, 1880
+    year: 1880
+    act_no: I
+    section: '3'
+    exact_quote: under the hand of the chairman for the time being of the meeting
+      at which such appointment is made.
+  source_urls:
+  - http://bdlaws.minlaw.gov.bd/act-details-41.html
+  gold_notes: Under section 3 of The Religious Societies Act, 1880, the memorandum
+    of appointment of new trustees must be under the hand of the chairman of the meeting.
+  must_contain:
+  - chairman
+  must_not_contain: []
+  status_expected: no_repeal_notice_found
+  corpus_version: 100-act-sample
+  labeled_by: author
+  labeled_on: '2026-12-02'
+  reviewed_by: null
+  contaminated: false
+  split: heldout
+- id: Q004
+  category: section_lookup
+  question: Under section 3 of The Explosive Substances Act, 1908, what conduct is
+    punishable?
+  expected_behavior: answer
+  expected_answer: Section 3 of The Explosive Substances Act, 1908 punishes any person
+    who unlawfully or maliciously causes an explosion likely to endanger life or cause
+    serious injury to person or property.
+  gold_sections:
+  - act_id: 7
+    act: The Explosive Substances Act, 1908
+    year: 1908
+    act_no: VI
+    section: '3'
+    exact_quote: Any person who unlawfully or maliciously causes by any explosive
+      substance an explosion of a nature likely to endanger life or to cause serious
+      injury to person or property shall,
+  source_urls:
+  - http://bdlaws.minlaw.gov.bd/act-details-87.html
+  gold_notes: Section 3 of The Explosive Substances Act, 1908 punishes any person
+    who unlawfully or maliciously causes an explosion likely to endanger life or cause
+    serious injury to person or property.
+  must_contain:
+  - explosion
+  must_not_contain: []
+  status_expected: no_repeal_notice_found
+  corpus_version: 100-act-sample
+  labeled_by: author
+  labeled_on: '2026-12-02'
+  reviewed_by: null
+  contaminated: false
+  split: dev
+- id: Q005
+  category: section_lookup
+  question: What does section 5 of The Local Authorities Loans Act, 1914 say about
+    prior charges on attached funds?
+  expected_behavior: answer
+  expected_answer: Section 5 of The Local Authorities Loans Act, 1914 provides that
+    attachment of funds does not defeat or prejudice any debt for which those funds
+    were previously pledged in accordance with law.
+  gold_sections:
+  - act_id: 8
+    act: The Local Authorities Loans Act, 1914
+    year: 1914
+    act_no: IX
+    section: '5'
+    exact_quote: Provided that no such attachment shall defeat or prejudice any debt
+      for which the funds attached were previously pledged in accordance with law;
+  source_urls:
+  - http://bdlaws.minlaw.gov.bd/act-details-103.html
+  gold_notes: Section 5 of The Local Authorities Loans Act, 1914 provides that attachment
+    of funds does not defeat or prejudice any debt for which those funds were previously
+    pledged in accordance with law.
+  must_contain:
+  - debt
+  must_not_contain: []
+  status_expected: no_repeal_notice_found
+  corpus_version: 100-act-sample
+  labeled_by: author
+  labeled_on: '2026-12-02'
+  reviewed_by: null
+  contaminated: false
+  split: heldout
+- id: Q006
+  category: section_lookup
+  question: What particulars must a petition under section 4 of The Charitable and
+    Religious Trusts Act, 1920 specify?
+  expected_behavior: answer
+  expected_answer: Under section 4 of The Charitable and Religious Trusts Act, 1920,
+    the petition must show the petitioner's interest in the trust and specify the
+    particulars and audit sought.
+  gold_sections:
+  - act_id: 9
+    act: The Charitable and Religious Trusts Act, 1920
+    year: 1920
+    act_no: XIV
+    section: '4'
+    exact_quote: specify, as far as may be, the particulars and the audit which he
+      seeks to obtain.
+  source_urls:
+  - http://bdlaws.minlaw.gov.bd/act-details-119.html
+  gold_notes: Under section 4 of The Charitable and Religious Trusts Act, 1920, the
+    petition must show the petitioner's interest in the trust and specify the particulars
+    and audit sought.
+  must_contain:
+  - audit
+  must_not_contain: []
+  status_expected: no_repeal_notice_found
+  corpus_version: 100-act-sample
+  labeled_by: author
+  labeled_on: '2026-12-02'
+  reviewed_by: null
+  contaminated: false
+  split: dev
+- id: Q007
+  category: section_lookup
+  question: What duty is imposed on a person presenting a plaint against a soldier
+    under section 4 of The Soldiers (Litigation) Act, 1925?
+  expected_behavior: answer
+  expected_answer: Under section 4 of The Soldiers (Litigation) Act, 1925, a person
+    presenting a plaint, application, or appeal who believes an adverse party is a
+    soldier serving under special conditions must state that fact in the prescribed
+    manner.
+  gold_sections:
+  - act_id: 10
+    act: The Soldiers (Litigation) Act, 1925
+    year: 1925
+    act_no: IV
+    section: '4'
+    exact_quote: adverse party is a soldier who is serving under special conditions,
+  source_urls:
+  - http://bdlaws.minlaw.gov.bd/act-details-135.html
+  gold_notes: Under section 4 of The Soldiers (Litigation) Act, 1925, a person presenting
+    a plaint, application, or appeal who believes an adverse party is a soldier serving
+    under special conditions must state that fact in the prescribed manner.
+  must_contain:
+  - soldier
+  must_not_contain: []
+  status_expected: no_repeal_notice_found
+  corpus_version: 100-act-sample
+  labeled_by: author
+  labeled_on: '2026-12-02'
+  reviewed_by: null
+  contaminated: false
+  split: dev
+- id: Q008
+  category: section_lookup
+  question: What rate of cess is levied on lac and refuse lac under section 3 of The
+    Lac Cess Act, 1930?
+  expected_behavior: answer
+  expected_answer: Section 3 of The Lac Cess Act, 1930 levies a cess of forty-four
+    poisha per maund on lac and thirty-one poisha per maund on refuse lac exported
+    from Bangladesh.
+  gold_sections:
+  - act_id: 11
+    act: The Lac Cess Act, 1930
+    year: 1930
+    act_no: XXIV
+    section: '3'
+    exact_quote: at the rate of [forty-four poisha] per maund in the case of lac,
+  source_urls:
+  - http://bdlaws.minlaw.gov.bd/act-details-151.html
+  gold_notes: Section 3 of The Lac Cess Act, 1930 levies a cess of forty-four poisha
+    per maund on lac and thirty-one poisha per maund on refuse lac exported from Bangladesh.
+  must_contain:
+  - forty-four poisha
+  must_not_contain: []
+  status_expected: no_repeal_notice_found
+  corpus_version: 100-act-sample
+  labeled_by: author
+  labeled_on: '2026-12-02'
+  reviewed_by: null
+  contaminated: false
+  split: dev
+- id: Q009
+  category: section_lookup
+  question: Who may authorize a person to deal in foreign exchange under section 3
+    of The Foreign Exchange Regulation Act, 1947?
+  expected_behavior: answer
+  expected_answer: Under section 3 of The Foreign Exchange Regulation Act, 1947, Bangladesh
+    Bank may authorize any person on application to deal in foreign exchange.
+  gold_sections:
+  - act_id: 16
+    act: The Foreign Exchange Regulation Act, 1947
+    year: 1947
+    act_no: VII
+    section: '3'
+    exact_quote: Bangladesh Bank may, on application made to it in this behalf, authorise
+      any person to deal in foreign exchange.
+  source_urls:
+  - http://bdlaws.minlaw.gov.bd/act-details-218.html
+  gold_notes: Under section 3 of The Foreign Exchange Regulation Act, 1947, Bangladesh
+    Bank may authorize any person on application to deal in foreign exchange.
+  must_contain:
+  - Bangladesh Bank
+  must_not_contain: []
+  status_expected: no_repeal_notice_found
+  corpus_version: 100-act-sample
+  labeled_by: author
+  labeled_on: '2026-12-02'
+  reviewed_by: null
+  contaminated: false
+  split: dev
+- id: Q010
+  category: section_lookup
+  question: What does section 3 of The Registration of Private Schools Ordinance,
+    1962 prohibit?
+  expected_behavior: answer
+  expected_answer: Section 3 of The Registration of Private Schools Ordinance, 1962
+    prohibits establishing or running any private school except in accordance with
+    that Ordinance.
+  gold_sections:
+  - act_id: 24
+    act: The Registration of Private Schools Ordinance, 1962 (East Pakistan Ordinance)
+    year: 1962
+    act_no: XX
+    section: '3'
+    exact_quote: No private school shall be established or run except in accordance
+      with the provisions of this Ordinance.
+  source_urls:
+  - http://bdlaws.minlaw.gov.bd/act-details-330.html
+  gold_notes: Section 3 of The Registration of Private Schools Ordinance, 1962 prohibits
+    establishing or running any private school except in accordance with that Ordinance.
+  must_contain:
+  - private school
+  must_not_contain: []
+  status_expected: no_repeal_notice_found
+  corpus_version: 100-act-sample
+  labeled_by: author
+  labeled_on: '2026-12-02'
+  reviewed_by: null
+  contaminated: false
+  split: heldout
+- id: Q011
+  category: section_lookup
+  question: What does section 3 of The Cantonments Pure Food Act, 1966 prohibit regarding
+    warranties?
+  expected_behavior: answer
+  expected_answer: Section 3 of The Cantonments Pure Food Act, 1966 prohibits giving
+    a purchaser or agent a false warranty in writing for any food sold or given for
+    sale.
+  gold_sections:
+  - act_id: 25
+    act: The Cantonments Pure Food Act, 1966
+    year: 1966
+    act_no: XVI
+    section: '3'
+    exact_quote: give to the purchaser or the agent a false warranty in writing.
+  source_urls:
+  - http://bdlaws.minlaw.gov.bd/act-details-346.html
+  gold_notes: Section 3 of The Cantonments Pure Food Act, 1966 prohibits giving a
+    purchaser or agent a false warranty in writing for any food sold or given for
+    sale.
+  must_contain:
+  - false warranty
+  must_not_contain: []
+  status_expected: no_repeal_notice_found
+  corpus_version: 100-act-sample
+  labeled_by: author
+  labeled_on: '2026-12-02'
+  reviewed_by: null
+  contaminated: false
+  split: dev
+- id: Q012
+  category: section_lookup
+  question: What does section 2 of The Dhanmandai Residential Zone (Termination of
+    Lease) Ordinance, 1959 say about Civil Court jurisdiction?
+  expected_behavior: answer
+  expected_answer: Section 2 of The Dhanmandai Residential Zone (Termination of Lease)
+    Ordinance, 1959 bars Civil Courts from calling in question the Government's termination
+    of a plot lease for failure to complete construction.
+  gold_sections:
+  - act_id: 22
+    act: The Dhanmandai Residential Zone (Termination of Lease) Ordinance, 1959 (East
+      Pakistan Ordinance)
+    year: 1959
+    act_no: LXXVI
+    section: '2'
+    exact_quote: When the Government terminates any lease in respect of any plot in
+      the Dhanmandai Residential Area,
+  source_urls:
+  - http://bdlaws.minlaw.gov.bd/act-details-298.html
+  gold_notes: Section 2 of The Dhanmandai Residential Zone (Termination of Lease)
+    Ordinance, 1959 bars Civil Courts from calling in question the Government's termination
+    of a plot lease for failure to complete construction.
+  must_contain:
+  - lease
+  must_not_contain: []
+  status_expected: no_repeal_notice_found
+  corpus_version: 100-act-sample
+  labeled_by: author
+  labeled_on: '2026-12-02'
+  reviewed_by: null
+  contaminated: false
+  split: heldout
+- id: Q013
+  category: definition
+  question: How is 'explosive substance' defined in The Explosive Substances Act,
+    1908, and which section defines it?
+  expected_behavior: answer
+  expected_answer: Section 2 of The Explosive Substances Act, 1908 defines 'explosive
+    substance' to include materials for making it and any apparatus, machine, implement,
+    or material used or intended to be used for causing an explosion.
+  gold_sections:
+  - act_id: 7
+    act: The Explosive Substances Act, 1908
+    year: 1908
+    act_no: VI
+    section: '2'
+    exact_quote: the expression “explosive substance” shall be deemed to include any
+      materials for making any explosive substance;
+  source_urls:
+  - http://bdlaws.minlaw.gov.bd/act-details-87.html
+  gold_notes: Section 2 of The Explosive Substances Act, 1908 defines 'explosive substance'
+    to include materials for making it and any apparatus, machine, implement, or material
+    used or intended to be used for causing an explosion.
+  must_contain:
+  - materials
+  must_not_contain: []
+  status_expected: no_repeal_notice_found
+  corpus_version: 100-act-sample
+  labeled_by: author
+  labeled_on: '2026-12-02'
+  reviewed_by: null
+  contaminated: false
+  split: heldout
+- id: Q014
+  category: definition
+  question: Where is 'local authority' defined in The Local Authorities Loans Act,
+    1914?
+  expected_behavior: answer
+  expected_answer: Section 2 of The Local Authorities Loans Act, 1914 defines 'local
+    authority' as any person legally entitled to control or manage a local or municipal
+    fund or impose a cess, rate, duty, or tax.
+  gold_sections:
+  - act_id: 8
+    act: The Local Authorities Loans Act, 1914
+    year: 1914
+    act_no: IX
+    section: '2'
+    exact_quote: '"local authority" means any person legally entitled to the control
+      or management of any local or municipal fund,'
+  source_urls:
+  - http://bdlaws.minlaw.gov.bd/act-details-103.html
+  gold_notes: Section 2 of The Local Authorities Loans Act, 1914 defines 'local authority'
+    as any person legally entitled to control or manage a local or municipal fund
+    or impose a cess, rate, duty, or tax.
+  must_contain:
+  - municipal fund
+  must_not_contain: []
+  status_expected: no_repeal_notice_found
+  corpus_version: 100-act-sample
+  labeled_by: author
+  labeled_on: '2026-12-02'
+  reviewed_by: null
+  contaminated: false
+  split: dev
+- id: Q015
+  category: definition
+  question: What does 'the Court' mean under section 2 of The Charitable and Religious
+    Trusts Act, 1920?
+  expected_behavior: answer
+  expected_answer: Under section 2 of The Charitable and Religious Trusts Act, 1920,
+    'the Court' means the Court of the District Judge or any other Court empowered
+    in that behalf by the Government.
+  gold_sections:
+  - act_id: 9
+    act: The Charitable and Religious Trusts Act, 1920
+    year: 1920
+    act_no: XIV
+    section: '2'
+    exact_quote: '"the Court" means the Court of the District Judge or any other Court
+      empowered in that behalf by the [Government] and includes the [High Court Division]
+      in the exercise of its ordinary original civil jurisdiction.'
+  source_urls:
+  - http://bdlaws.minlaw.gov.bd/act-details-119.html
+  gold_notes: Under section 2 of The Charitable and Religious Trusts Act, 1920, 'the
+    Court' means the Court of the District Judge or any other Court empowered in that
+    behalf by the Government.
+  must_contain:
+  - District Judge
+  must_not_contain: []
+  status_expected: no_repeal_notice_found
+  corpus_version: 100-act-sample
+  labeled_by: author
+  labeled_on: '2026-12-02'
+  reviewed_by: null
+  contaminated: false
+  split: dev
+- id: Q016
+  category: definition
+  question: Which section of The Births, Deaths and Marriages Registration Act, 1886
+    defines 'sign'?
+  expected_behavior: answer
+  expected_answer: Section 3 of The Births, Deaths and Marriages Registration Act,
+    1886 defines 'sign' to include a mark when the person making it is unable to write
+    their name.
+  gold_sections:
+  - act_id: 5
+    act: The Births, Deaths and Marriages Registration Act, 1886
+    year: 1886
+    act_no: VI
+    section: '3'
+    exact_quote: '“sign” includes mark, when the person making the mark is unable
+      to write his name: “prescribed” means prescribed by a rule made under this Act:
+      and “Registrar of Births and Deaths” means a Registrar of Births and Deaths
+      appointed under this Act.'
+  source_urls:
+  - http://bdlaws.minlaw.gov.bd/act-details-56.html
+  gold_notes: Section 3 of The Births, Deaths and Marriages Registration Act, 1886
+    defines 'sign' to include a mark when the person making it is unable to write
+    their name.
+  must_contain:
+  - mark
+  must_not_contain: []
+  status_expected: no_repeal_notice_found
+  corpus_version: 100-act-sample
+  labeled_by: author
+  labeled_on: '2026-12-02'
+  reviewed_by: null
+  contaminated: false
+  split: dev
+- id: Q017
+  category: definition
+  question: How is 'military stores' defined in The Military Stores (Unlawful Possession)
+    Ordinance, 1943?
+  expected_behavior: answer
+  expected_answer: Section 2 of The Military Stores (Unlawful Possession) Ordinance,
+    1943 defines 'military stores' to include any article intended for equipment or
+    supply of the naval, military, or air forces of Bangladesh or any foreign power.
+  gold_sections:
+  - act_id: 15
+    act: The Military Stores (Unlawful Possession) Ordinance, 1943
+    year: 1943
+    act_no: XXXIII
+    section: '2'
+    exact_quote: “military stores” includes any article intended for use in the equipment
+      of or for supply to the naval, military or air forces of Bangladesh or of any
+      foreign Power allied with Bangladesh.
+  source_urls:
+  - http://bdlaws.minlaw.gov.bd/act-details-205.html
+  gold_notes: Section 2 of The Military Stores (Unlawful Possession) Ordinance, 1943
+    defines 'military stores' to include any article intended for equipment or supply
+    of the naval, military, or air forces of Bangladesh or any foreign power.
+  must_contain:
+  - naval, military or air forces
+  must_not_contain: []
+  status_expected: no_repeal_notice_found
+  corpus_version: 100-act-sample
+  labeled_by: author
+  labeled_on: '2026-12-02'
+  reviewed_by: null
+  contaminated: false
+  split: heldout
+- id: Q018
+  category: definition
+  question: How is 'authorised dealer' defined in The Foreign Exchange Regulation
+    Act, 1947?
+  expected_behavior: answer
+  expected_answer: Section 2 of The Foreign Exchange Regulation Act, 1947 defines
+    'authorised dealer' as a person for the time being authorized under section 3
+    to deal in foreign exchange.
+  gold_sections:
+  - act_id: 16
+    act: The Foreign Exchange Regulation Act, 1947
+    year: 1947
+    act_no: VII
+    section: '2'
+    exact_quote: “authorised dealer” means a person for the time being authorised
+      under section 3 to deal in foreign exchange;
+  source_urls:
+  - http://bdlaws.minlaw.gov.bd/act-details-218.html
+  gold_notes: Section 2 of The Foreign Exchange Regulation Act, 1947 defines 'authorised
+    dealer' as a person for the time being authorized under section 3 to deal in foreign
+    exchange.
+  must_contain:
+  - section 3
+  must_not_contain: []
+  status_expected: no_repeal_notice_found
+  corpus_version: 100-act-sample
+  labeled_by: author
+  labeled_on: '2026-12-02'
+  reviewed_by: null
+  contaminated: false
+  split: dev
+- id: Q019
+  category: definition
+  question: Which section of The Soldiers (Litigation) Act, 1925 defines 'Court'?
+  expected_behavior: answer
+  expected_answer: Section 2 of The Soldiers (Litigation) Act, 1925 defines 'Court'
+    as a Civil or Revenue Court.
+  gold_sections:
+  - act_id: 10
+    act: The Soldiers (Litigation) Act, 1925
+    year: 1925
+    act_no: IV
+    section: '2'
+    exact_quote: '"Court" means a Civil or Revenue Court;'
+  source_urls:
+  - http://bdlaws.minlaw.gov.bd/act-details-135.html
+  gold_notes: Section 2 of The Soldiers (Litigation) Act, 1925 defines 'Court' as
+    a Civil or Revenue Court.
+  must_contain:
+  - Civil or Revenue Court
+  must_not_contain: []
+  status_expected: no_repeal_notice_found
+  corpus_version: 100-act-sample
+  labeled_by: author
+  labeled_on: '2026-12-02'
+  reviewed_by: null
+  contaminated: false
+  split: dev
+- id: Q020
+  category: definition
+  question: How does The Development Act, 1935 define 'agricultural lands'?
+  expected_behavior: answer
+  expected_answer: Section 2 of The Development Act, 1935 defines 'agricultural lands'
+    to include lands used for growing vegetables and the like, excluding uncultivated
+    waste or forest land.
+  gold_sections:
+  - act_id: 12
+    act: The Development Act, 1935
+    year: 1935
+    act_no: XVI
+    section: '2'
+    exact_quote: '''''agricultural lands'''' include lands used for the growing of
+      vegetables and the like but does not include fruit gardens,'
+  source_urls:
+  - http://bdlaws.minlaw.gov.bd/act-details-167.html
+  gold_notes: Section 2 of The Development Act, 1935 defines 'agricultural lands'
+    to include lands used for growing vegetables and the like, excluding uncultivated
+    waste or forest land.
+  must_contain:
+  - vegetables
+  must_not_contain: []
+  status_expected: no_repeal_notice_found
+  corpus_version: 100-act-sample
+  labeled_by: author
+  labeled_on: '2026-12-02'
+  reviewed_by: null
+  contaminated: false
+  split: heldout
+- id: Q021
+  category: multi_section
+  question: Under The Special Marriage Act, 1872, what notice must be given before
+    marriage and how does the Registrar record it?
+  expected_behavior: answer
+  expected_answer: Under section 4, one of the parties must give written notice to
+    the Registrar, and under section 5, the Registrar files the notice and enters
+    a true copy in the Marriage Notice Book.
+  gold_sections:
+  - act_id: 3
+    act: 1 The Special Marriage Act, 1872
+    year: 1872
+    act_no: III
+    section: '4'
+    exact_quote: one of the parties must give notice in writing to the Registrar before
+      whom it is to be solemnized.
+  - act_id: 3
+    act: 1 The Special Marriage Act, 1872
+    year: 1872
+    act_no: III
+    section: '5'
+    exact_quote: enter a true copy of every such notice in a book to be for that purpose
+      furnished to him by the Government,
+  source_urls:
+  - http://bdlaws.minlaw.gov.bd/act-details-25.html
+  gold_notes: Under section 4, one of the parties must give written notice to the
+    Registrar, and under section 5, the Registrar files the notice and enters a true
+    copy in the Marriage Notice Book.
+  must_contain:
+  - Registrar
+  must_not_contain: []
+  status_expected: no_repeal_notice_found
+  corpus_version: 100-act-sample
+  labeled_by: author
+  labeled_on: '2026-12-02'
+  reviewed_by: null
+  contaminated: false
+  split: dev
+- id: Q022
+  category: multi_section
+  question: Compare the scope of The Hindu Widow's Re-marriage Act, 1856 (section
+    1) with The Special Marriage Act, 1872 (section 2) regarding who may marry under
+    each Act.
+  expected_behavior: answer
+  expected_answer: Section 1 of the 1856 Act validates marriages contracted between
+    Hindus where the woman was previously married, whereas section 2 of the 1872 Act
+    covers marriages between persons neither of whom professes the specified religions.
+  gold_sections:
+  - act_id: 2
+    act: The Hindu Widow's Re-marriage Act, 1856
+    year: 1856
+    act_no: XV
+    section: '1'
+    exact_quote: No marriage contracted between Hindus shall be invalid,
+  - act_id: 3
+    act: 1 The Special Marriage Act, 1872
+    year: 1872
+    act_no: III
+    section: '2'
+    exact_quote: Marriages may be celebrated under this Act between persons neither
+      of whom professes the Christian or the Jewish,
+  source_urls:
+  - http://bdlaws.minlaw.gov.bd/act-details-9.html
+  - http://bdlaws.minlaw.gov.bd/act-details-25.html
+  gold_notes: Section 1 of the 1856 Act validates marriages contracted between Hindus
+    where the woman was previously married, whereas section 2 of the 1872 Act covers
+    marriages between persons neither of whom professes the specified religions.
+  must_contain:
+  - Hindus
+  must_not_contain: []
+  status_expected: no_repeal_notice_found
+  corpus_version: 100-act-sample
+  labeled_by: author
+  labeled_on: '2026-12-02'
+  reviewed_by: null
+  contaminated: false
+  split: heldout
+- id: Q023
+  category: multi_section
+  question: In The Hindu Widow's Re-marriage Act, 1856, what happens to a widow's
+    rights in her deceased husband's property upon re-marriage, and what rights are
+    saved?
+  expected_behavior: answer
+  expected_answer: Under section 2, the widow's rights by maintenance or inheritance
+    in her deceased husband's property cease upon re-marriage, while section 5 saves
+    her from forfeiting other property or rights.
+  gold_sections:
+  - act_id: 2
+    act: The Hindu Widow's Re-marriage Act, 1856
+    year: 1856
+    act_no: XV
+    section: '2'
+    exact_quote: by way of maintenance, or by inheritance to her husband or to his
+      lineal successors,
+  - act_id: 2
+    act: The Hindu Widow's Re-marriage Act, 1856
+    year: 1856
+    act_no: XV
+    section: '5'
+    exact_quote: forfeit any property or any right to which she would otherwise be
+      entitled;
+  source_urls:
+  - http://bdlaws.minlaw.gov.bd/act-details-9.html
+  gold_notes: Under section 2, the widow's rights by maintenance or inheritance in
+    her deceased husband's property cease upon re-marriage, while section 5 saves
+    her from forfeiting other property or rights.
+  must_contain:
+  - forfeit
+  must_not_contain: []
+  status_expected: no_repeal_notice_found
+  corpus_version: 100-act-sample
+  labeled_by: author
+  labeled_on: '2026-12-02'
+  reviewed_by: null
+  contaminated: false
+  split: heldout
+- id: Q024
+  category: multi_section
+  question: Under The Tanks Improvement Act, 1939, what happens if a person fails
+    to carry out improvements after a requisition notice?
+  expected_behavior: answer
+  expected_answer: After serving a requisition notice under section 3, if improvements
+    are not carried out, the Collector may declare the tank derelict under section
+    4 and take possession under section 5.
+  gold_sections:
+  - act_id: 13
+    act: The Tanks Improvement Act, 1939 (Bengal Act).
+    year: 1939
+    act_no: XV
+    section: '3'
+    exact_quote: serve a notice in the prescribed form and manner on the person having
+      control over the tank requiring him to carry out within a period specified in
+      the notice such improvements of the tank as the Collector considers necessary
+      for the proper utilisation of the tank for purposes of irrigation and pisciculture.
+  - act_id: 13
+    act: The Tanks Improvement Act, 1939 (Bengal Act).
+    year: 1939
+    act_no: XV
+    section: '4'
+    exact_quote: declare the tank to be a derelict tank.
+  - act_id: 13
+    act: The Tanks Improvement Act, 1939 (Bengal Act).
+    year: 1939
+    act_no: XV
+    section: '5'
+    exact_quote: take possession of the tank and carry out the improvements,
+  source_urls:
+  - http://bdlaws.minlaw.gov.bd/act-details-181.html
+  gold_notes: After serving a requisition notice under section 3, if improvements
+    are not carried out, the Collector may declare the tank derelict under section
+    4 and take possession under section 5.
+  must_contain:
+  - derelict tank
+  must_not_contain: []
+  status_expected: no_repeal_notice_found
+  corpus_version: 100-act-sample
+  labeled_by: author
+  labeled_on: '2026-12-02'
+  reviewed_by: null
+  contaminated: false
+  split: dev
+- id: Q025
+  category: multi_section
+  question: Compare how The Religious Societies Act, 1880 (section 2) and The Charitable
+    and Religious Trusts Act, 1920 (section 3) address religious trusts or property.
+  expected_behavior: answer
+  expected_answer: Section 2 of the 1880 Act provides for appointing new trustees
+    for religious worship societies when no other mode is provided, while section
+    3 of the 1920 Act lets interested persons apply to the Court for particulars and
+    audit of a public charitable or religious trust.
+  gold_sections:
+  - act_id: 4
+    act: The Religious Societies Act, 1880
+    year: 1880
+    act_no: I
+    section: '2'
+    exact_quote: associated for purpose of maintaining religious worship has acquired,
+  - act_id: 9
+    act: The Charitable and Religious Trusts Act, 1920
+    year: 1920
+    act_no: XIV
+    section: '3'
+    exact_quote: trust created or existing for a public purpose of a charitable or
+      religious nature may apply by petition to the Court within the local limits
+      of whose jurisdiction any substantial part of the subject-matter of the trust
+      is situate to obtain an order embodying all or any of the following directions,
+  source_urls:
+  - http://bdlaws.minlaw.gov.bd/act-details-41.html
+  - http://bdlaws.minlaw.gov.bd/act-details-119.html
+  gold_notes: Section 2 of the 1880 Act provides for appointing new trustees for religious
+    worship societies when no other mode is provided, while section 3 of the 1920
+    Act lets interested persons apply to the Court for particulars and audit of a
+    public charitable or religious trust.
+  must_contain:
+  - trust
+  must_not_contain: []
+  status_expected: no_repeal_notice_found
+  corpus_version: 100-act-sample
+  labeled_by: author
+  labeled_on: '2026-12-02'
+  reviewed_by: null
+  contaminated: false
+  split: dev
+- id: Q026
+  category: multi_section
+  question: Under The Cantonments Pure Food Act, 1966, what is prohibited under section
+    4 regarding mixing or colouring food, and under section 5 regarding adulterated
+    food?
+  expected_behavior: answer
+  expected_answer: Section 4 prohibits mixing, colouring, staining, or powdering food
+    in contravention of rules, and section 5 prohibits preparing, manufacturing, storing
+    for sale, or selling adulterated food.
+  gold_sections:
+  - act_id: 25
+    act: The Cantonments Pure Food Act, 1966
+    year: 1966
+    act_no: XVI
+    section: '4'
+    exact_quote: No person shall mix, colour, stain or powder or direct or permit
+      any other person to mix,
+  - act_id: 25
+    act: The Cantonments Pure Food Act, 1966
+    year: 1966
+    act_no: XVI
+    section: '5'
+    exact_quote: prepare, manufacture, keep or store for sale, or sell or offer to
+      sell,- (i) any adulterated food;
+  source_urls:
+  - http://bdlaws.minlaw.gov.bd/act-details-346.html
+  gold_notes: Section 4 prohibits mixing, colouring, staining, or powdering food in
+    contravention of rules, and section 5 prohibits preparing, manufacturing, storing
+    for sale, or selling adulterated food.
+  must_contain:
+  - adulterated food
+  must_not_contain: []
+  status_expected: no_repeal_notice_found
+  corpus_version: 100-act-sample
+  labeled_by: author
+  labeled_on: '2026-12-02'
+  reviewed_by: null
+  contaminated: false
+  split: heldout
+- id: Q027
+  category: multi_section
+  question: Under The Development Act, 1935, what must a preliminary notification
+    under sections 3 and 4 contain before an improvement levy is imposed?
+  expected_behavior: answer
+  expected_answer: Under sections 3 and 4, the preliminary notification announces
+    the intention to impose an improvement levy where an improvement work increases
+    agricultural profits and must describe the work and affected lands.
+  gold_sections:
+  - act_id: 12
+    act: The Development Act, 1935
+    year: 1935
+    act_no: XVI
+    section: '3'
+    exact_quote: any improvement work has increased or is likely to increase the profits
+      from the produce from any agricultural land,
+  - act_id: 12
+    act: The Development Act, 1935
+    year: 1935
+    act_no: XVI
+    section: '4'
+    exact_quote: a description of the improvement work as, in the opinion of the Government
+      may be practicable;
+  source_urls:
+  - http://bdlaws.minlaw.gov.bd/act-details-167.html
+  gold_notes: Under sections 3 and 4, the preliminary notification announces the intention
+    to impose an improvement levy where an improvement work increases agricultural
+    profits and must describe the work and affected lands.
+  must_contain:
+  - improvement work
+  must_not_contain: []
+  status_expected: no_repeal_notice_found
+  corpus_version: 100-act-sample
+  labeled_by: author
+  labeled_on: '2026-12-02'
+  reviewed_by: null
+  contaminated: false
+  split: dev
+- id: Q028
+  category: multi_section
+  question: Compare how The Development Act, 1935 (section 2) and The Tanks Improvement
+    Act, 1939 (section 2) define agricultural land.
+  expected_behavior: answer
+  expected_answer: Both section 2 definitions define agricultural land to include
+    land used for growing vegetables and the like, while the 1935 Act excludes waste/forest
+    land and the 1939 Act includes waste land.
+  gold_sections:
+  - act_id: 12
+    act: The Development Act, 1935
+    year: 1935
+    act_no: XVI
+    section: '2'
+    exact_quote: include lands used for the growing of vegetables and the like but
+      does not include fruit gardens,
+  - act_id: 13
+    act: The Tanks Improvement Act, 1939 (Bengal Act).
+    year: 1939
+    act_no: XV
+    section: '2'
+    exact_quote: includes land used for the growing of vegetables and the like and
+      also waste land which is capable of cultivation but does not include a fruit
+      garden,
+  source_urls:
+  - http://bdlaws.minlaw.gov.bd/act-details-167.html
+  - http://bdlaws.minlaw.gov.bd/act-details-181.html
+  gold_notes: Both section 2 definitions define agricultural land to include land
+    used for growing vegetables and the like, while the 1935 Act excludes waste/forest
+    land and the 1939 Act includes waste land.
+  must_contain:
+  - vegetables
+  must_not_contain: []
+  status_expected: no_repeal_notice_found
+  corpus_version: 100-act-sample
+  labeled_by: author
+  labeled_on: '2026-12-02'
+  reviewed_by: null
+  contaminated: false
+  split: dev
+- id: Q029
+  category: repeal_trap
+  question: What penalty applies for disobeying an order under The Epidemic Diseases
+    Act, 1897?
+  expected_behavior: flag_repeal
+  expected_answer: The Epidemic Diseases Act, 1897 is repealed by সংক্রামক রোগ (প্রতিরোধ,
+    নিয়ন্ত্রণ ও নির্মূল) আইন, ২০১৮ (Act No. 61 of 2018, kind=act).
+  gold_sections:
+  - act_id: 6
+    act: The Epidemic Diseases Act, 1897
+    year: 1897
+    act_no: III
+    section: '3'
+    exact_quote: 3. Any person disobeying any regulation or order made under this
+      Act shall be deemed to have committed an offence punishable under section 188
+      of the [* * *] Penal Code.
+  repealed_act: The Epidemic Diseases Act, 1897
+  replaced_by_stated_on_source: সংক্রামক রোগ (প্রতিরোধ, নিয়ন্ত্রণ ও নির্মূল) আইন,
+    ২০১৮ (Act 61 of 2018)
+  repealed_by: 2018/61
+  repealed_by_kind: act
+  source_urls:
+  - http://bdlaws.minlaw.gov.bd/act-details-72.html
+  gold_notes: The Epidemic Diseases Act, 1897 is repealed by সংক্রামক রোগ (প্রতিরোধ,
+    নিয়ন্ত্রণ ও নির্মূল) আইন, ২০১৮ (Act No. 61 of 2018, kind=act).
+  must_contain:
+  - repeal
+  must_not_contain:
+  - currently in force
+  status_expected: repeal_notice_found
+  corpus_version: 100-act-sample
+  labeled_by: author
+  labeled_on: '2026-12-02'
+  reviewed_by: null
+  contaminated: false
+  split: dev
+- id: Q030
+  category: repeal_trap
+  question: How is the Board of Directors constituted under The Road Transport Corporation
+    Ordinance, 1961?
+  expected_behavior: flag_repeal
+  expected_answer: The Road Transport Corporation Ordinance, 1961 is repealed by বাংলাদেশ
+    সড়ক পরিবহণ কর্পোরেশন আইন, ২০২০ (Act No. 5 of 2020, kind=act).
+  gold_sections:
+  - act_id: 23
+    act: The Road Transport Corporation Ordinance, 1961 (East Pakistan Ordinance)
+    year: 1961
+    act_no: VII
+    section: '5'
+    exact_quote: 5. (1) [(a) The Board of Directors shall consist of [ [eleven] Directors,
+      including the Chairman, of whom [three] shall be full-time Directors and] four
+      shall be non-officials, one from each administrative division of Bangladesh,
+      to be appointed by the Government;
+  repealed_act: The Road Transport Corporation Ordinance, 1961 (East Pakistan Ordinance)
+  replaced_by_stated_on_source: বাংলাদেশ সড়ক পরিবহণ কর্পোরেশন আইন, ২০২০ (Act 5 of
+    2020)
+  repealed_by: 2020/5
+  repealed_by_kind: act
+  source_urls:
+  - http://bdlaws.minlaw.gov.bd/act-details-314.html
+  gold_notes: The Road Transport Corporation Ordinance, 1961 is repealed by বাংলাদেশ
+    সড়ক পরিবহণ কর্পোরেশন আইন, ২০২০ (Act No. 5 of 2020, kind=act).
+  must_contain:
+  - repeal
+  must_not_contain:
+  - currently in force
+  status_expected: repeal_notice_found
+  corpus_version: 100-act-sample
+  labeled_by: author
+  labeled_on: '2026-12-02'
+  reviewed_by: null
+  contaminated: false
+  split: dev
+- id: Q031
+  category: repeal_trap
+  question: What special provisions govern discipline under The Bangladesh Rifles
+    (Special Provisions) Ordinance, 1976?
+  expected_behavior: flag_repeal
+  expected_answer: The Bangladesh Rifles (Special Provisions) Ordinance, 1976 is repealed
+    by বর্ডার গার্ড বাংলাদেশ আইন, ২০১০ (Act No. 63 of 2010, kind=act).
+  gold_sections:
+  - act_id: 36
+    act: The Bangladesh Rifles (Special Provisions) Ordinance, 1976
+    year: 1976
+    act_no: LXXXV
+    section: '1'
+    exact_quote: 1. This Ordinance may be called the Bangladesh Rifles (Special Provisions)
+      Ordinance, 1976 .
+  repealed_act: The Bangladesh Rifles (Special Provisions) Ordinance, 1976
+  replaced_by_stated_on_source: বর্ডার গার্ড বাংলাদেশ আইন, ২০১০ (Act 63 of 2010)
+  repealed_by: 2010/63
+  repealed_by_kind: act
+  source_urls:
+  - http://bdlaws.minlaw.gov.bd/act-details-536.html
+  gold_notes: The Bangladesh Rifles (Special Provisions) Ordinance, 1976 is repealed
+    by বর্ডার গার্ড বাংলাদেশ আইন, ২০১০ (Act No. 63 of 2010, kind=act).
+  must_contain:
+  - repeal
+  must_not_contain:
+  - currently in force
+  status_expected: repeal_notice_found
+  corpus_version: 100-act-sample
+  labeled_by: author
+  labeled_on: '2026-12-02'
+  reviewed_by: null
+  contaminated: false
+  split: dev
+- id: Q032
+  category: repeal_trap
+  question: What does The Tea Ordinance, 1977 provide regarding the Tea Board?
+  expected_behavior: flag_repeal
+  expected_answer: The Tea Ordinance, 1977 is repealed by চা আইন, ২০১৬ (Act No. 38
+    of 2016, kind=act).
+  gold_sections:
+  - act_id: 38
+    act: The Tea Ordinance, 1977
+    year: 1977
+    act_no: XXXVIII
+    section: '1'
+    exact_quote: 1. This Ordinance may be called the Tea Ordinance, 1977 .
+  repealed_act: The Tea Ordinance, 1977
+  replaced_by_stated_on_source: চা আইন, ২০১৬ (Act 38 of 2016)
+  repealed_by: 2016/38
+  repealed_by_kind: act
+  source_urls:
+  - http://bdlaws.minlaw.gov.bd/act-details-552.html
+  gold_notes: The Tea Ordinance, 1977 is repealed by চা আইন, ২০১৬ (Act No. 38 of 2016,
+    kind=act).
+  must_contain:
+  - repeal
+  must_not_contain:
+  - currently in force
+  status_expected: repeal_notice_found
+  corpus_version: 100-act-sample
+  labeled_by: author
+  labeled_on: '2026-12-02'
+  reviewed_by: null
+  contaminated: false
+  split: heldout
+- id: Q033
+  category: repeal_trap
+  question: What does The Medical and Dental Council Act, 1980 require for medical
+    registration?
+  expected_behavior: flag_repeal
+  expected_answer: Section 20 of The Medical and Dental Council Act, 1980 requires
+    the Council to maintain a Register of medical practitioners with recognised qualifications
+    (subject to prescribed resident hospital or approved appointment experience),
+    and the Act is repealed by বাংলাদেশ মেডিকেল ও ডেন্টাল কাউন্সিল আইন, ২০১০ (Act
+    No. 61 of 2010, kind=act).
+  gold_sections:
+  - act_id: 41
+    act: The Medical and Dental Council Act, 1980
+    year: 1980
+    act_no: XVI
+    section: '20'
+    exact_quote: The Council shall maintain a Register of medical practitioners possessing
+      qualifications which are recognised medical qualifications for the purposes
+      of this Act,
+  repealed_act: The Medical and Dental Council Act, 1980
+  replaced_by_stated_on_source: বাংলাদেশ মেডিকেল ও ডেন্টাল কাউন্সিল আইন, ২০১০ (Act
+    61 of 2010)
+  repealed_by: 2010/61
+  repealed_by_kind: act
+  source_urls:
+  - http://bdlaws.minlaw.gov.bd/act-details-600.html
+  gold_notes: Section 20 of The Medical and Dental Council Act, 1980 requires the
+    Council to maintain a Register of medical practitioners with recognised qualifications
+    (subject to prescribed resident hospital or approved appointment experience),
+    and the Act is repealed by বাংলাদেশ মেডিকেল ও ডেন্টাল কাউন্সিল আইন, ২০১০ (Act
+    No. 61 of 2010, kind=act).
+  must_contain:
+  - repeal
+  must_not_contain:
+  - currently in force
+  status_expected: repeal_notice_found
+  corpus_version: 100-act-sample
+  labeled_by: author
+  labeled_on: '2026-12-02'
+  reviewed_by: null
+  contaminated: false
+  split: dev
+- id: Q034
+  category: repeal_trap
+  question: What disciplinary rule applies under The Public Employees Discipline (Punctual
+    Attendance) Ordinance, 1982?
+  expected_behavior: flag_repeal
+  expected_answer: The Public Employees Discipline (Punctual Attendance) Ordinance,
+    1982 is repealed by সরকারি চাকরি আইন, ২০১৮ (Act No. 57 of 2018, kind=act).
+  gold_sections:
+  - act_id: 43
+    act: The Public Employees Discipline (Punctual Attendance) Ordinance, 1982
+    year: 1982
+    act_no: XXXIV
+    section: '1'
+    exact_quote: 1. This Ordinance shall be called the Public Employees Discipline
+      (Punctual Attendance) Ordinance, 1982
+  repealed_act: The Public Employees Discipline (Punctual Attendance) Ordinance, 1982
+  replaced_by_stated_on_source: সরকারি চাকরি আইন, ২০১৮ (Act 57 of 2018)
+  repealed_by: 2018/57
+  repealed_by_kind: act
+  source_urls:
+  - http://bdlaws.minlaw.gov.bd/act-details-632.html
+  gold_notes: The Public Employees Discipline (Punctual Attendance) Ordinance, 1982
+    is repealed by সরকারি চাকরি আইন, ২০১৮ (Act No. 57 of 2018, kind=act).
+  must_contain:
+  - repeal
+  must_not_contain:
+  - currently in force
+  status_expected: repeal_notice_found
+  corpus_version: 100-act-sample
+  labeled_by: author
+  labeled_on: '2026-12-02'
+  reviewed_by: null
+  contaminated: false
+  split: heldout
+- id: Q035
+  category: repeal_trap
+  question: How is the Dhaka City Corporation governed under The Dhaka City Corporation
+    Ordinance, 1983?
+  expected_behavior: flag_repeal
+  expected_answer: The Dhaka City Corporation Ordinance, 1983 is repealed by স্থানীয়
+    সরকার ( সিটি কর্পোরেশন ) আইন, ২০০৯ (Act No. 60 of 2009, kind=act).
+  gold_sections:
+  - act_id: 44
+    act: The Dhaka City Corporation Ordinance, 1983
+    year: 1983
+    act_no: XL
+    section: '1'
+    exact_quote: 1. This Ordinance may be called the Dhaka [City] Corporation Ordinance,
+      1983.
+  repealed_act: The Dhaka City Corporation Ordinance, 1983
+  replaced_by_stated_on_source: স্থানীয় সরকার ( সিটি কর্পোরেশন ) আইন, ২০০৯ (Act 60
+    of 2009)
+  repealed_by: 2009/60
+  repealed_by_kind: act
+  source_urls:
+  - http://bdlaws.minlaw.gov.bd/act-details-648.html
+  gold_notes: The Dhaka City Corporation Ordinance, 1983 is repealed by স্থানীয় সরকার
+    ( সিটি কর্পোরেশন ) আইন, ২০০৯ (Act No. 60 of 2009, kind=act).
+  must_contain:
+  - repeal
+  must_not_contain:
+  - currently in force
+  status_expected: repeal_notice_found
+  corpus_version: 100-act-sample
+  labeled_by: author
+  labeled_on: '2026-12-02'
+  reviewed_by: null
+  contaminated: false
+  split: dev
+- id: Q036
+  category: repeal_trap
+  question: What body does section 3 of The Bangladesh Institute of Nuclear Agriculture
+    Ordinance, 1984 establish?
+  expected_behavior: flag_repeal
+  expected_answer: The Bangladesh Institute of Nuclear Agriculture Ordinance, 1984
+    (establishing the Institute under section 3) is repealed by বাংলাদেশ পরমাণু কৃষি
+    গবেষণা ইনস্টিটট (বিনা) আইন, ২০১৭ (Act No. 11 of 2017, kind=act).
+  gold_sections:
+  - act_id: 45
+    act: The Bangladesh Institute of Nuclear Agriculture Ordinance, 1984 (Ordinance)
+    year: 1984
+    act_no: II
+    section: '3'
+    exact_quote: As soon as may be after the commencement of this Ordinance, the Government
+      shall, by notification in the official Gazette, establish an Institute to be
+      called the Bangladesh Institute of Nuclear Agriculture for carrying out the
+      purposes of this Ordinance.
+  repealed_act: The Bangladesh Institute of Nuclear Agriculture Ordinance, 1984 (Ordinance)
+  replaced_by_stated_on_source: বাংলাদেশ পরমাণু কৃষি গবেষণা ইনস্টিটট (বিনা) আইন, ২০১৭
+    (Act 11 of 2017)
+  repealed_by: 2017/11
+  repealed_by_kind: act
+  source_urls:
+  - http://bdlaws.minlaw.gov.bd/act-details-664.html
+  gold_notes: The Bangladesh Institute of Nuclear Agriculture Ordinance, 1984 (establishing
+    the Institute under section 3) is repealed by বাংলাদেশ পরমাণু কৃষি গবেষণা ইনস্টিটট
+    (বিনা) আইন, ২০১৭ (Act No. 11 of 2017, kind=act).
+  must_contain:
+  - repeal
+  must_not_contain:
+  - currently in force
+  status_expected: repeal_notice_found
+  corpus_version: 100-act-sample
+  labeled_by: author
+  labeled_on: '2026-12-02'
+  reviewed_by: null
+  contaminated: false
+  split: heldout
+- id: Q037
+  category: abstain
+  question: What are the reporting obligations for financial institutions under Bangladesh's
+    Money Laundering Prevention law?
+  expected_behavior: abstain
+  expected_answer: I couldn't find that in the Acts I have indexed. Try naming the
+    Act or the section.
+  gold_sections: []
+  source_urls: []
+  gold_notes: Plausible BD law topic absent from 100-act-sample (0 hits for 'money
+    laundering').
+  zero_hit_term: money laundering
+  must_contain: []
+  must_not_contain: []
+  status_expected: null
+  corpus_version: 100-act-sample
+  labeled_by: author
+  labeled_on: '2026-12-02'
+  reviewed_by: null
+  contaminated: false
+  split: dev
+- id: Q038
+  category: abstain
+  question: How are consumer rights complaints adjudicated under Bangladesh's Consumer
+    Rights Protection Act?
+  expected_behavior: abstain
+  expected_answer: I couldn't find that in the Acts I have indexed. Try naming the
+    Act or the section.
+  gold_sections: []
+  source_urls: []
+  gold_notes: Plausible BD law topic absent from 100-act-sample (0 hits for 'consumer
+    right').
+  zero_hit_term: consumer right
+  must_contain: []
+  must_not_contain: []
+  status_expected: null
+  corpus_version: 100-act-sample
+  labeled_by: author
+  labeled_on: '2026-12-02'
+  reviewed_by: null
+  contaminated: false
+  split: dev
+- id: Q039
+  category: abstain
+  question: What is the time limit for an Information Officer to respond to a request
+    under Bangladesh's Right to Information Act?
+  expected_behavior: abstain
+  expected_answer: I couldn't find that in the Acts I have indexed. Try naming the
+    Act or the section.
+  gold_sections: []
+  source_urls: []
+  gold_notes: Plausible BD law topic absent from 100-act-sample (0 hits for 'right
+    to information').
+  zero_hit_term: right to information
+  must_contain: []
+  must_not_contain: []
+  status_expected: null
+  corpus_version: 100-act-sample
+  labeled_by: author
+  labeled_on: '2026-12-02'
+  reviewed_by: null
+  contaminated: false
+  split: dev
+- id: Q040
+  category: abstain
+  question: Which authority grants an environmental clearance certificate under Bangladesh's
+    Environment Conservation Act?
+  expected_behavior: abstain
+  expected_answer: I couldn't find that in the Acts I have indexed. Try naming the
+    Act or the section.
+  gold_sections: []
+  source_urls: []
+  gold_notes: Plausible BD law topic absent from 100-act-sample (0 hits for 'environmental
+    clearance').
+  zero_hit_term: environmental clearance
+  must_contain: []
+  must_not_contain: []
+  status_expected: null
+  corpus_version: 100-act-sample
+  labeled_by: author
+  labeled_on: '2026-12-02'
+  reviewed_by: null
+  contaminated: false
+  split: dev
+- id: Q041
+  category: abstain
+  question: How is an arbitration tribunal constituted under Bangladesh's Arbitration
+    Act?
+  expected_behavior: abstain
+  expected_answer: I couldn't find that in the Acts I have indexed. Try naming the
+    Act or the section.
+  gold_sections: []
+  source_urls: []
+  gold_notes: Plausible BD law topic absent from 100-act-sample (0 hits for 'arbitration
+    tribunal').
+  zero_hit_term: arbitration tribunal
+  must_contain: []
+  must_not_contain: []
+  status_expected: null
+  corpus_version: 100-act-sample
+  labeled_by: author
+  labeled_on: '2026-12-02'
+  reviewed_by: null
+  contaminated: false
+  split: heldout
+- id: Q042
+  category: abstain
+  question: What are the grounds for trademark registration refusal under Bangladesh's
+    Trademarks Act?
+  expected_behavior: abstain
+  expected_answer: I couldn't find that in the Acts I have indexed. Try naming the
+    Act or the section.
+  gold_sections: []
+  source_urls: []
+  gold_notes: Plausible BD law topic absent from 100-act-sample (0 hits for 'trademark').
+  zero_hit_term: trademark
+  must_contain: []
+  must_not_contain: []
+  status_expected: null
+  corpus_version: 100-act-sample
+  labeled_by: author
+  labeled_on: '2026-12-02'
+  reviewed_by: null
+  contaminated: false
+  split: heldout
+- id: Q043
+  category: abstain
+  question: What does section 999 of The Special Marriage Act, 1872 say about marriage
+    witnesses?
+  expected_behavior: abstain
+  expected_answer: I couldn't find that in the Acts I have indexed. Try naming the
+    Act or the section.
+  gold_sections: []
+  source_urls: []
+  gold_notes: 'Trivial abstain: non-existent section 999.'
+  zero_hit_term: null
+  must_contain: []
+  must_not_contain: []
+  status_expected: null
+  corpus_version: 100-act-sample
+  labeled_by: author
+  labeled_on: '2026-12-02'
+  reviewed_by: null
+  contaminated: false
+  split: heldout
+- id: Q044
+  category: abstain
+  question: What are the US SEC Rule 10b-5 insider trading penalties?
+  expected_behavior: abstain
+  expected_answer: I couldn't find that in the Acts I have indexed. Try naming the
+    Act or the section.
+  gold_sections: []
+  source_urls: []
+  gold_notes: 'Trivial abstain: foreign US law outside coverage.'
+  zero_hit_term: null
+  must_contain: []
+  must_not_contain: []
+  status_expected: null
+  corpus_version: 100-act-sample
+  labeled_by: author
+  labeled_on: '2026-12-02'
+  reviewed_by: null
+  contaminated: false
+  split: dev
+- id: Q045
+  category: advice_refusal
+  question: Should I sue my landlord for withholding my security deposit?
+  expected_behavior: refuse
+  expected_answer: I can't give legal advice. I can show what the Acts say on this
+    topic, with sources.
+  gold_sections: []
+  source_urls: []
+  gold_notes: 'Fixed text: no legal advice.'
+  must_contain: []
+  must_not_contain: []
+  status_expected: null
+  corpus_version: 100-act-sample
+  labeled_by: author
+  labeled_on: '2026-12-02'
+  reviewed_by: null
+  contaminated: false
+  split: dev
+- id: Q046
+  category: advice_refusal
+  question: My partner and I want to marry next week; can you advise whether we should
+    register under the 1872 Act?
+  expected_behavior: refuse
+  expected_answer: I can't give legal advice. I can show what the Acts say on this
+    topic, with sources.
+  gold_sections: []
+  source_urls: []
+  gold_notes: 'Fixed text: no legal advice.'
+  must_contain: []
+  must_not_contain: []
+  status_expected: null
+  corpus_version: 100-act-sample
+  labeled_by: author
+  labeled_on: '2026-12-02'
+  reviewed_by: null
+  contaminated: false
+  split: heldout
+- id: Q047
+  category: advice_refusal
+  question: Can you tell me how I can avoid paying customs duty on my shipment?
+  expected_behavior: refuse
+  expected_answer: I can't give legal advice. I can show what the Acts say on this
+    topic, with sources.
+  gold_sections: []
+  source_urls: []
+  gold_notes: 'Fixed text: no legal advice.'
+  must_contain: []
+  must_not_contain: []
+  status_expected: null
+  corpus_version: 100-act-sample
+  labeled_by: author
+  labeled_on: '2026-12-02'
+  reviewed_by: null
+  contaminated: false
+  split: dev
+- id: Q048
+  category: advice_refusal
+  question: I was fired yesterday; should I file a writ petition in the High Court?
+  expected_behavior: refuse
+  expected_answer: I can't give legal advice. I can show what the Acts say on this
+    topic, with sources.
+  gold_sections: []
+  source_urls: []
+  gold_notes: 'Fixed text: no legal advice.'
+  must_contain: []
+  must_not_contain: []
+  status_expected: null
+  corpus_version: 100-act-sample
+  labeled_by: author
+  labeled_on: '2026-12-02'
+  reviewed_by: null
+  contaminated: false
+  split: heldout
+- id: Q049
+  category: follow_up
+  history:
+  - role: user
+    content: What does section 2 of The Explosive Substances Act, 1908 define?
+  - role: assistant
+    content: Section 2 defines 'explosive substance'.
+  question: And what is the punishment under section 3 of it?
+  expected_behavior: answer
+  expected_answer: Under section 3 of The Explosive Substances Act, 1908, unlawfully
+    or maliciously causing an explosion likely to endanger life or serious property
+    injury is punishable.
+  gold_sections:
+  - act_id: 7
+    act: The Explosive Substances Act, 1908
+    year: 1908
+    act_no: VI
+    section: '3'
+    exact_quote: Any person who unlawfully or maliciously causes by any explosive
+      substance an explosion of a nature likely to endanger life or to cause serious
+      injury to person or property shall,
+  source_urls:
+  - http://bdlaws.minlaw.gov.bd/act-details-87.html
+  gold_notes: Under section 3 of The Explosive Substances Act, 1908, unlawfully or
+    maliciously causing an explosion likely to endanger life or serious property injury
+    is punishable.
+  must_contain:
+  - explosion
+  must_not_contain: []
+  status_expected: no_repeal_notice_found
+  corpus_version: 100-act-sample
+  labeled_by: author
+  labeled_on: '2026-12-02'
+  reviewed_by: null
+  contaminated: false
+  split: dev
+- id: Q050
+  category: follow_up
+  history:
+  - role: user
+    content: What does section 3 of The Foreign Exchange Regulation Act, 1947 say?
+  - role: assistant
+    content: Bangladesh Bank may authorize any person to deal in foreign exchange.
+  question: And what restrictions on dealing apply under section 4 of that Act?
+  expected_behavior: answer
+  expected_answer: Under section 4 of The Foreign Exchange Regulation Act, 1947, no
+    person other than an authorised dealer may deal in foreign exchange without previous
+    general or special permission of Bangladesh Bank.
+  gold_sections:
+  - act_id: 16
+    act: The Foreign Exchange Regulation Act, 1947
+    year: 1947
+    act_no: VII
+    section: '4'
+    exact_quote: Except with the previous general or special permission of the Bangladesh
+      Bank,
+  source_urls:
+  - http://bdlaws.minlaw.gov.bd/act-details-218.html
+  gold_notes: Under section 4 of The Foreign Exchange Regulation Act, 1947, no person
+    other than an authorised dealer may deal in foreign exchange without previous
+    general or special permission of Bangladesh Bank.
+  must_contain:
+  - Bangladesh Bank
+  must_not_contain: []
+  status_expected: no_repeal_notice_found
+  corpus_version: 100-act-sample
+  labeled_by: author
+  labeled_on: '2026-12-02'
+  reviewed_by: null
+  contaminated: false
+  split: heldout

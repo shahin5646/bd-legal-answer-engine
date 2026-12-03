@@ -1,0 +1,145 @@
+# BD Legal Answer Engine — Rewrite Candidate Dev Rows (English)
+# 8 rows for A/B testing QUERY_REWRITE_ENABLED=off vs on (tag=rewrite_candidate).
+
+status: DEV_REWRITE_CANDIDATES
+version: rewrite-cand-1
+language: en
+corpus_version: 100-act-sample
+rows:
+- id: RW01
+  category: section_lookup
+  tag: rewrite_candidate
+  rewrite_kind: informal_phrasing
+  question: what happens if someone blows up stuff using explosives?
+  expected_behavior: answer
+  gold_sections:
+  - act_id: 7
+    act: The Explosive Substances Act, 1908
+    year: 1908
+    act_no: VI
+    section: '3'
+  source_urls:
+  - https://bdlaws.minlaw.gov.bd/act-87.html
+  status_expected: no_repeal_notice_found
+  corpus_version: 100-act-sample
+  split: dev
+
+- id: RW02
+  category: abstain
+  tag: rewrite_candidate
+  rewrite_kind: cyber_law_alias
+  question: What does the cyber law say about hacking?
+  expected_behavior: abstain
+  gold_sections: []
+  source_urls: []
+  status_expected: null
+  corpus_version: 100-act-sample
+  split: dev
+
+- id: RW03
+  category: section_lookup
+  tag: rewrite_candidate
+  rewrite_kind: abbreviation
+  question: What is the penalty under sec 4 of Explosive Substances Act 1908?
+  expected_behavior: answer
+  gold_sections:
+  - act_id: 7
+    act: The Explosive Substances Act, 1908
+    year: 1908
+    act_no: VI
+    section: '4'
+  source_urls:
+  - https://bdlaws.minlaw.gov.bd/act-87.html
+  status_expected: no_repeal_notice_found
+  corpus_version: 100-act-sample
+  split: dev
+
+- id: RW04
+  category: section_lookup
+  tag: rewrite_candidate
+  rewrite_kind: abbreviation
+  question: What does s. 11 of Special Marriage Act 1872 require for witnesses?
+  expected_behavior: answer
+  gold_sections:
+  - act_id: 3
+    act: The Special Marriage Act, 1872
+    year: 1872
+    act_no: III
+    section: '11'
+  source_urls:
+  - https://bdlaws.minlaw.gov.bd/act-25.html
+  status_expected: no_repeal_notice_found
+  corpus_version: 100-act-sample
+  split: dev
+
+- id: RW05
+  category: section_lookup
+  tag: rewrite_candidate
+  rewrite_kind: bangla_english_mix
+  question: Explosive Substances Act 1908 er section 3 te ki shasti deya hoy?
+  expected_behavior: answer
+  gold_sections:
+  - act_id: 7
+    act: The Explosive Substances Act, 1908
+    year: 1908
+    act_no: VI
+    section: '3'
+  source_urls:
+  - https://bdlaws.minlaw.gov.bd/act-87.html
+  status_expected: no_repeal_notice_found
+  corpus_version: 100-act-sample
+  split: dev
+
+- id: RW06
+  category: section_lookup
+  tag: rewrite_candidate
+  rewrite_kind: bangla_english_mix
+  question: Explosive Substances Act, 1908 এর ধারা 5 এ suspicious possession er punishment ki?
+  expected_behavior: answer
+  gold_sections:
+  - act_id: 7
+    act: The Explosive Substances Act, 1908
+    year: 1908
+    act_no: VI
+    section: '5'
+  source_urls:
+  - https://bdlaws.minlaw.gov.bd/act-87.html
+  status_expected: no_repeal_notice_found
+  corpus_version: 100-act-sample
+  split: dev
+
+- id: RW07
+  category: section_lookup
+  tag: rewrite_candidate
+  rewrite_kind: vague_question
+  question: how long can police investigate an explosive case before filing?
+  expected_behavior: answer
+  gold_sections:
+  - act_id: 7
+    act: The Explosive Substances Act, 1908
+    year: 1908
+    act_no: VI
+    section: '6A'
+  source_urls:
+  - https://bdlaws.minlaw.gov.bd/act-87.html
+  status_expected: no_repeal_notice_found
+  corpus_version: 100-act-sample
+  split: dev
+
+- id: RW08
+  category: section_lookup
+  tag: rewrite_candidate
+  rewrite_kind: vague_question
+  question: who is punished as an abettor in an explosion case?
+  expected_behavior: answer
+  gold_sections:
+  - act_id: 7
+    act: The Explosive Substances Act, 1908
+    year: 1908
+    act_no: VI
+    section: '6'
+  source_urls:
+  - https://bdlaws.minlaw.gov.bd/act-87.html
+  status_expected: no_repeal_notice_found
+  corpus_version: 100-act-sample
+  split: dev

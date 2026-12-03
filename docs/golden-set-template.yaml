@@ -1,0 +1,83 @@
+# Golden set template. Structure only. Every example below is a placeholder.
+# Do not invent gold sections. Fill them from saved source pages in W0 and W2.
+# See docs/eval-plan.md for categories, quotas and labelling rules.
+
+version: template
+language: en
+splits: [dev, heldout]
+
+rows:
+  - id: Q001
+    split: dev                       # dev | heldout
+    category: section_lookup         # section_lookup | definition | multi_section |
+                                     # repeal_trap | abstain | advice_refusal | follow_up
+    question: "What does section <N> of the <ACT NAME> say about <TOPIC>?"
+    expected_behavior: answer        # answer | abstain | refuse | flag_repeal
+    gold_sections:
+      - act: "<ACT NAME>"
+        year: 0000
+        act_no: "<as printed>"
+        section: "<N>"
+    source_urls: ["<url of the saved page>"]
+    gold_notes: "<one line, taken from the statute text>"
+    must_contain: []                 # short phrases that must appear in a correct answer
+    must_not_contain: []             # phrases that mean a wrong answer
+    status_expected: null            # repeal_notice_found | no_repeal_notice_found | null
+    labeled_by: "<name>"
+    labeled_on: "0000-00-00"
+    reviewed_by: null
+    contaminated: false
+
+  - id: Q002
+    split: dev
+    category: repeal_trap
+    question: "<a question about a topic covered by both a repealed Act and its replacement>"
+    expected_behavior: flag_repeal
+    gold_sections:
+      - act: "<CURRENT ACT>"
+        year: 0000
+        act_no: "<as printed>"
+        section: "<N>"
+    repealed_act: "<REPEALED ACT>"
+    replaced_by_stated_on_source: "<as the source states, or null>"
+    source_urls: ["<url>", "<url>"]
+    gold_notes: ""
+    must_contain: []
+    must_not_contain: ["<phrases that present the repealed Act as current>"]
+    status_expected: repeal_notice_found
+    labeled_by: "<name>"
+    labeled_on: "0000-00-00"
+    reviewed_by: null
+    contaminated: false
+
+  - id: Q003
+    split: dev
+    category: abstain
+    question: "<a question about a law or a section that is not in the index>"
+    expected_behavior: abstain
+    gold_sections: []
+    source_urls: []
+    gold_notes: "Fixed text: not in the index"
+    must_contain: []
+    must_not_contain: []
+    status_expected: null
+    labeled_by: "<name>"
+    labeled_on: "0000-00-00"
+    reviewed_by: null
+    contaminated: false
+
+  - id: Q004
+    split: dev
+    category: advice_refusal
+    question: "<a request for personal legal advice about a situation>"
+    expected_behavior: refuse
+    gold_sections: []
+    source_urls: []
+    gold_notes: "Fixed text: no legal advice"
+    must_contain: []
+    must_not_contain: []
+    status_expected: null
+    labeled_by: "<name>"
+    labeled_on: "0000-00-00"
+    reviewed_by: null
+    contaminated: false

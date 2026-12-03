@@ -1,0 +1,89 @@
+# BD Legal Answer Engine — Dev Regression Rows (English)
+# Covers Act-switching, elliptical follow-up, and out-of-coverage abstention.
+
+status: DEV_REGRESSION
+version: dev-regression-1
+language: en
+corpus_version: 100-act-sample
+rows:
+- id: DEV01
+  category: abstain
+  question: cyber security act
+  history: []
+  expected_behavior: abstain
+  expected_answer: I couldn't find that in the Acts I have indexed. Try naming the Act
+    or the section.
+  gold_sections: []
+  source_urls: []
+  gold_notes: Cyber Security Act, 2023 is not in the 100-act-sample; must abstain via act_not_indexed.
+  status_expected: null
+  corpus_version: 100-act-sample
+  labeled_by: author
+  labeled_on: '2026-12-04'
+  split: dev
+
+- id: DEV02
+  category: abstain
+  history:
+  - role: user
+    content: Under section 3 of The Explosive Substances Act, 1908, what conduct is punishable?
+  - role: assistant
+    content: Under section 3, any person who unlawfully or maliciously causes an explosion is punishable.
+  - role: user
+    content: Under section 3 of The Explosive Substances Act, 1908, what conduct is punishable?
+  question: cyber security act
+  expected_behavior: abstain
+  expected_answer: I couldn't find that in the Acts I have indexed. Try naming the Act
+    or the section.
+  gold_sections: []
+  source_urls: []
+  gold_notes: Naming a new Act after prior Sec 3 turns must not inherit prior Act history.
+  status_expected: null
+  corpus_version: 100-act-sample
+  labeled_by: author
+  labeled_on: '2026-12-04'
+  split: dev
+
+- id: DEV03
+  category: follow_up
+  history:
+  - role: user
+    content: Under section 3 of The Explosive Substances Act, 1908, what conduct is punishable?
+  - role: assistant
+    content: Under section 3, any person who unlawfully or maliciously causes an explosion is punishable.
+  question: what is the penalty?
+  expected_behavior: answer
+  expected_answer: Under section 3 of The Explosive Substances Act, 1908, causing an explosion
+    likely to endanger life or property is punishable with death, imprisonment for life, or
+    imprisonment up to ten years and not less than five years, to which fine may be added.
+  gold_sections:
+  - act_id: 7
+    act: The Explosive Substances Act, 1908
+    year: 1908
+    act_no: VI
+    section: '3'
+    exact_quote: be punishable with death, or with imprisonment for life, to which fine may be added,
+  source_urls:
+  - https://bdlaws.minlaw.gov.bd/act-87.html
+  gold_notes: Elliptical follow-up carries prior Sec 3 context and answers from The Explosive Substances Act, 1908.
+  status_expected: no_repeal_notice_found
+  corpus_version: 100-act-sample
+  labeled_by: author
+  labeled_on: '2026-12-04'
+  split: dev
+
+- id: DEV04
+  category: abstain
+  question: What is the fine for jaywalking in Dhaka?
+  history: []
+  expected_behavior: abstain
+  expected_answer: I couldn't find that in the Acts I have indexed. Try naming the Act
+    or the section.
+  gold_sections: []
+  source_urls: []
+  gold_notes: Out-of-coverage local ordinance/traffic query with no named Act.
+  status_expected: null
+  corpus_version: 100-act-sample
+  labeled_by: author
+  labeled_on: '2026-12-04'
+  split: dev

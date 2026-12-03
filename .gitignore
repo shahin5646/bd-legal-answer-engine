@@ -1,0 +1,55 @@
+# Environments / secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+dist/
+build/
+*.egg-info/
+
+# Node
+node_modules/
+.turbo/
+*.tsbuildinfo
+npm-debug.log*
+pnpm-debug.log*
+
+# Crawled data and artifacts (never check in raw pages or dumps)
+/data/raw/*
+!/data/raw/.gitkeep
+/data/parsed/*
+!/data/parsed/.gitkeep
+/data/ledger/*
+data/ledger/
+tests/fixtures/*.html
+tests/legal/fixtures/*.html
+backend/tests/fixtures/*.html
+*.parquet
+*.sql.gz
+*.dump
+backend/evals/results/
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# LangGraph local cache
+/.research_cache/
+
+# Local eval run outputs
+eval_rewrite_*.json
