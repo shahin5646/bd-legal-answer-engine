@@ -3,10 +3,10 @@
 import socket
 import sys
 from dataclasses import dataclass
+from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
-from langchain_core.messages import AIMessage
 
 _ALLOWED_LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1", "::ffff:127.0.0.1", "0.0.0.0", ""}
 
@@ -223,8 +223,8 @@ def sample_analysts(sample_analyst):
 
 @pytest.fixture
 def mock_llm_response():
-    """A basic AIMessage mock."""
-    return AIMessage(content="This is a mock LLM response.", name="expert")
+    """A basic mock message."""
+    return SimpleNamespace(content="This is a mock LLM response.", name="expert")
 
 
 @pytest.fixture
