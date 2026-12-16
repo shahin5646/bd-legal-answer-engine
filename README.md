@@ -8,7 +8,7 @@
 Dev-set results below are from a small, tuned set; the held-out evaluation has not
 been run. See [Limitations](#limitations).
 
-![BD Legal Answer Engine chat and Source Citation drawer](docs/ui/desktop-citation-panel.png)
+![BD Legal Answer Engine dark-mode chat and Source Citation drawer](Screenshots/demo.png)
 
 ---
 
