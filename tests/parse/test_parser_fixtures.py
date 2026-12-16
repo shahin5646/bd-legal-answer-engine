@@ -141,3 +141,26 @@ def test_extract_repealed_by_unknown_kind_and_unidentified_flag() -> None:
     assert act.repealed_by == "2022/17"
     assert act.repealed_by_kind == "unknown"
     assert act.repealing_instrument_identified is False
+
+
+def test_parse_bracketed_inserted_section_number() -> None:
+    html = """
+    <html><body>
+      <section class="bg-act-section">
+        <h3>The Explosive Substances Act, 1908</h3>
+        <h4>(ACT NO. VI OF 1908)</h4>
+      </section>
+      <div class="row lineremoves">
+        <div class="txt-head">Short title</div>
+        <div class="txt-details">1. This Act may be called the Explosive Substances Act, 1908.</div>
+      </div>
+      <div class="row lineremoves">
+        <div class="txt-head">Time limit for completion of investigation</div>
+        <div class="txt-details">[<span class="footnote" title="Section 6A was inserted">9</span>[6A. (1) Notwithstanding anything contained...]]</div>
+      </div>
+    </body></html>
+    """
+    act = parse_bdlaws_html(html, source_url="http://bdlaws.minlaw.gov.bd/act-details-87.html")
+    assert len(act.sections) == 2
+    assert act.sections[1].number == "6A"
+    assert act.sections[1].position == 2

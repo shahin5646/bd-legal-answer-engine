@@ -216,4 +216,11 @@ def rewrite_followup(question: str, history: list[HistoryTurn]) -> str:
     if not prior_users:
         return norm_q
 
-    return f"{prior_users[-1]} — {norm_q}"
+    anchor = prior_users[-1]
+    if not names_an_act(anchor):
+        for prev in reversed(prior_users[-3:]):
+            if names_an_act(prev):
+                anchor = prev
+                break
+
+    return f"{anchor} — {norm_q}"

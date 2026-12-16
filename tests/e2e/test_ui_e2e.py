@@ -22,6 +22,8 @@ from legal.answer.schemas import (
     AnswerPayload,
     AnswerSentence,
     CitationMetadata,
+    ClarifyQuestion,
+    ClarifyResponse,
     FeedbackRequest,
     QueryPlan,
     RetrievedChunk,
@@ -193,6 +195,16 @@ def e2e_server():
         pipeline=pipeline,
         ops_reader=_ops_reader,
         feedback_writer=_feedback_writer,
+        clarify_fn=lambda _q: ClarifyResponse(
+            questions=[
+                ClarifyQuestion(id="q1", question="Which year?", choices=[]),
+                ClarifyQuestion(
+                    id="q2",
+                    question="Which Act?",
+                    choices=["The Special Marriage Act, 1872", "The Contract Act, 1872"],
+                ),
+            ]
+        ),
     )
     app.mount("/", StaticFiles(directory=str(_DIST), html=True), name="static")
 
@@ -219,12 +231,14 @@ def test_e2e_answered_streams_and_opens_drawer(e2e_server) -> None:
         browser = p.chromium.launch()
         page = browser.new_page()
         page.goto(base_url, wait_until="networkidle")
+        page.get_by_label("Scope and coverage").click()
         assert "Searching the 100-Act sample" in page.inner_text(".scope-banner")
 
         page.get_by_label("Legal question").fill("How many witnesses under Section 11?")
-        page.get_by_role("button", name="Ask").click()
+        page.get_by_role("button", name="Ask", exact=True).click()
         pill = page.locator(".cite-pill").first
         assert pill.get_attribute("title") == "The Special Marriage Act, 1872 — Sec 11"
+        assert pill.inner_text() == "[1]"
         pill.click()
 
         drawer = page.get_by_label("Source citation drawer").inner_text()
@@ -233,7 +247,7 @@ def test_e2e_answered_streams_and_opens_drawer(e2e_server) -> None:
         assert "No repeal notice found as of crawl date" in drawer
         assert "2026-11-29" in drawer
         assert "View official bdlaws source" in drawer
-        assert "Not legal advice." in drawer
+        assert "Not legal advice." in page.inner_text(".composer-disclaimer")
         browser.close()
 
 
@@ -245,7 +259,7 @@ def test_e2e_withheld_hides_unvalidated_sentence(e2e_server) -> None:
         page = browser.new_page()
         page.goto(base_url, wait_until="networkidle")
         page.get_by_label("Legal question").fill("withhold unvalidated test")
-        page.get_by_role("button", name="Ask").click()
+        page.get_by_role("button", name="Ask", exact=True).click()
         page.locator(".notice-box").wait_for()
         body = page.inner_text("main")
         assert FIXED_TEXT_NOT_IN_INDEX in body
@@ -261,12 +275,12 @@ def test_e2e_abstained_and_refused_fixed_texts(e2e_server) -> None:
         page = browser.new_page()
         page.goto(base_url, wait_until="networkidle")
         page.get_by_label("Legal question").fill("abstain topic")
-        page.get_by_role("button", name="Ask").click()
+        page.get_by_role("button", name="Ask", exact=True).click()
         page.locator(".notice-box").first.wait_for()
         assert FIXED_TEXT_NOT_IN_INDEX in page.inner_text("main")
 
         page.get_by_label("Legal question").fill("Should I sue my landlord?")
-        page.get_by_role("button", name="Ask").click()
+        page.get_by_role("button", name="Ask", exact=True).click()
         page.wait_for_timeout(300)
         assert FIXED_TEXT_ADVICE_REFUSAL in page.inner_text("main")
         browser.close()
@@ -279,9 +293,11 @@ def test_e2e_repealed_act_badge(e2e_server) -> None:
         browser = p.chromium.launch()
         page = browser.new_page()
         page.goto(base_url, wait_until="networkidle")
-        page.get_by_label("Include repealed statutes when explicitly needed").check()
+        page.get_by_role("button", name="Crawler Ops").click()
+        page.get_by_label("Always include").check()
+        page.get_by_role("button", name="Crawler Ops").click()
         page.get_by_label("Legal question").fill("repealed act test")
-        page.get_by_role("button", name="Ask").click()
+        page.get_by_role("button", name="Ask", exact=True).click()
         page.locator(".cite-pill.repealed").first.click()
         drawer = page.get_by_label("Source citation drawer").inner_text()
         assert "repeal notice found, naming 2025/64, ordinance" in drawer
@@ -297,7 +313,7 @@ def test_e2e_bangla_content_display_renders(e2e_server) -> None:
         page = browser.new_page()
         page.goto(base_url, wait_until="networkidle")
         page.get_by_label("Legal question").fill("What does the Bangla Act say?")
-        page.get_by_role("button", name="Ask").click()
+        page.get_by_role("button", name="Ask", exact=True).click()
         page.locator(".cite-pill").first.click()
         assert "বিশ্ববিদ্যালয় মঞ্জুরী কমিশন" in page.inner_text("main")
         assert "৫। বিশ্ববিদ্যালয় মঞ্জুরী কমিশন নির্দেশনা প্রদান করিবে।" in page.get_by_label(
@@ -314,10 +330,11 @@ def test_e2e_feedback_buttons_post_request(e2e_server) -> None:
         page = browser.new_page()
         page.goto(base_url, wait_until="networkidle")
         page.get_by_label("Legal question").fill("Section 11 witnesses")
-        page.get_by_role("button", name="Ask").click()
-        with page.expect_request("**/api/feedback") as req_info:
+        page.get_by_role("button", name="Ask", exact=True).click()
+        with page.expect_response("**/api/feedback") as resp_info:
             page.get_by_role("button", name="Thumbs up").click()
-        assert req_info.value.method == "POST"
+        assert resp_info.value.request.method == "POST"
+        assert resp_info.value.status == 200
         assert feedback_log[-1]["rating"] == 1
         browser.close()
 
@@ -330,10 +347,10 @@ def test_e2e_ops_panel_metrics(e2e_server) -> None:
         page = browser.new_page()
         page.goto(base_url, wait_until="networkidle")
         page.get_by_role("button", name="Crawler Ops").click()
-        banner = page.inner_text(".scope-banner")
-        assert "Pages/sec: 3.45" in banner
-        assert "Error rate: 2.5%" in banner
-        assert "Queue length: 17" in banner
+        popover = page.inner_text(".menu-popover")
+        assert "Pages/sec: 3.45" in popover
+        assert "Error rate: 2.5%" in popover
+        assert "Queue length: 17" in popover
         browser.close()
 
 
@@ -345,7 +362,7 @@ def test_e2e_xss_section_text_renders_as_plain_text(e2e_server) -> None:
         page = browser.new_page()
         page.goto(base_url, wait_until="networkidle")
         page.get_by_label("Legal question").fill("xss section test")
-        page.get_by_role("button", name="Ask").click()
+        page.get_by_role("button", name="Ask", exact=True).click()
         page.locator(".cite-pill").first.click()
         drawer = page.get_by_label("Source citation drawer").inner_text()
         assert "<script>window.__x=1</script>" in drawer
@@ -362,13 +379,234 @@ def test_e2e_scope_banner_uses_api_act_count(e2e_server) -> None:
         page = browser.new_page()
         try:
             page.goto(base_url, wait_until="networkidle")
-            assert "Searching the 100-Act sample" in page.inner_text(".scope-banner")
+            assert "100-Act sample" in page.inner_text(".scope-badge")
 
             ops_state["acts_parsed"] = 250
             page.reload(wait_until="networkidle")
-            assert "Searching 250 indexed Acts" in page.inner_text(".scope-banner")
+            assert "250 indexed Acts" in page.inner_text(".scope-badge")
         finally:
             ops_state["acts_parsed"] = 100
+        browser.close()
+
+
+@pytest.mark.e2e
+def test_e2e_claude_layout_centered_then_docked_and_overflow_viewport(e2e_server) -> None:
+    base_url, _, _ = e2e_server
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        page = browser.new_page(viewport={"width": 1280, "height": 800})
+        page.goto(base_url, wait_until="networkidle")
+
+        assert page.locator(".chat-column").get_attribute("data-layout-state") == "centered"
+        centered_box = page.locator(".composer-card").bounding_box()
+        assert centered_box is not None
+        assert centered_box["y"] > 120
+
+        for idx in range(5):
+            page.get_by_label("Legal question").fill(f"Section 11 witnesses turn {idx}")
+            page.get_by_role("button", name="Ask", exact=True).click()
+            page.locator(".turn-group").nth(idx).locator(".status-chip").first.wait_for()
+
+        assert page.locator(".chat-column").get_attribute("data-layout-state") == "docked"
+        docked_box = page.locator(".composer-card").bounding_box()
+        assert docked_box is not None
+        assert docked_box["y"] >= 0
+        assert docked_box["y"] + docked_box["height"] <= 800
+        assert docked_box["y"] > centered_box["y"]
+        browser.close()
+
+
+@pytest.mark.e2e
+def test_e2e_streaming_sentence_by_sentence_and_stop_aborts(e2e_server) -> None:
+    base_url, _, _ = e2e_server
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        page = browser.new_page()
+        page.goto(base_url, wait_until="networkidle")
+
+        # 1. Multi-sentence stream renders sentence by sentence with [1] [2]
+        page.route(
+            "**/api/ask",
+            lambda r: r.fulfill(
+                status=200,
+                content_type="text/event-stream",
+                body=(
+                    'event: sentence\ndata: {"index": 0, "sentence_text": "First streamed sentence.", "citations": [{"chunk_id": "c1", "act_id": 3, "act_title": "The Special Marriage Act, 1872", "act_no": "III", "year": 1872, "section_number": "11", "section_heading": "Solemnization", "section_text": "11. First streamed sentence.", "amendment_notes": null, "source_url": "http://bdlaws.minlaw.gov.bd/act-details-25.html", "crawled_at": "2026-11-29T00:00:00Z", "status": "no_repeal_notice_found", "status_evidence": null, "repealed_by": null}]}\n\n'
+                    'event: sentence\ndata: {"index": 1, "sentence_text": "Second streamed sentence.", "citations": [{"chunk_id": "c2", "act_id": 3, "act_title": "The Special Marriage Act, 1872", "act_no": "III", "year": 1872, "section_number": "12", "section_heading": "Place", "section_text": "12. Second streamed sentence.", "amendment_notes": null, "source_url": "http://bdlaws.minlaw.gov.bd/act-details-25.html", "crawled_at": "2026-11-29T00:00:00Z", "status": "no_repeal_notice_found", "status_evidence": null, "repealed_by": null}]}\n\n'
+                    'event: done\ndata: {"mode": "answered", "withheld_reason": null, "cache_hit": false, "rerank_fallback": false, "not_legal_advice": "Not legal advice."}\n\n'
+                ),
+            ),
+        )
+        page.get_by_label("Legal question").fill("Multi sentence test")
+        page.get_by_role("button", name="Ask", exact=True).click()
+        assert page.locator(".cite-pill").nth(0).inner_text() == "[1]"
+        assert page.locator(".cite-pill").nth(1).inner_text() == "[2]"
+        page.unroute("**/api/ask")
+
+        # 2. Stop aborts an in-flight request
+        held_routes: list[Any] = []
+        page.route("**/api/ask", lambda r: held_routes.append(r))
+        page.get_by_label("Legal question").fill("Abort test")
+        page.get_by_role("button", name="Ask", exact=True).click()
+
+        stop_btn = page.get_by_role("button", name="Stop")
+        stop_btn.wait_for()
+        stop_btn.click()
+        page.locator(".status-chip", has_text="Stopped").wait_for()
+        page.unroute("**/api/ask")
+        browser.close()
+
+
+@pytest.mark.e2e
+def test_e2e_abstain_refusal_repeal_styles_and_error_retry(e2e_server) -> None:
+    base_url, _, _ = e2e_server
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        page = browser.new_page()
+        page.goto(base_url, wait_until="networkidle")
+
+        page.get_by_label("Legal question").fill("abstain topic")
+        page.get_by_role("button", name="Ask", exact=True).click()
+        page.locator(".callout-abstain").wait_for()
+        assert "Try naming the Act or section number." in page.inner_text(".callout-abstain")
+
+        page.get_by_label("Legal question").fill("Should I sue my landlord?")
+        page.get_by_role("button", name="Ask", exact=True).click()
+        page.locator(".callout-refusal").wait_for()
+
+        # Simulate 429 then Retry
+        page.route("**/api/ask", lambda r: r.fulfill(status=429, body="Too Many Requests"))
+        page.get_by_label("Legal question").fill("Section 11 witnesses")
+        page.get_by_role("button", name="Ask", exact=True).click()
+        page.locator(".callout-error").wait_for()
+        page.unroute("**/api/ask")
+        page.get_by_role("button", name="Retry").click()
+        page.locator(".turn-group").nth(2).locator(".cite-pill").wait_for()
+        browser.close()
+
+
+@pytest.mark.e2e
+def test_e2e_new_chat_rename_reload_persistence_and_xss_title(e2e_server) -> None:
+    base_url, _, _ = e2e_server
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        page = browser.new_page(viewport={"width": 1280, "height": 800})
+        page.goto(base_url, wait_until="networkidle")
+
+        page.get_by_label("Legal question").fill("Section 11 witnesses")
+        page.get_by_role("button", name="Ask", exact=True).click()
+        page.locator(".cite-pill").first.wait_for()
+
+        page.get_by_label("Toggle conversations").click()
+        page.locator('button[aria-label^="Rename "]').first.click()
+        xss_title = '<img src=x onerror="window.__xssTitle=1">'
+        page.get_by_label("Rename conversation").fill(xss_title)
+        page.get_by_label("Save title").click()
+
+        page.reload(wait_until="networkidle")
+        page.get_by_label("Toggle conversations").click()
+        assert xss_title in page.inner_text(".sidebar-list")
+        assert page.evaluate("() => window.__xssTitle") is None
+
+        page.get_by_role("button", name="+ New chat").click()
+        assert page.locator(".chat-column").get_attribute("data-layout-state") == "centered"
+        browser.close()
+
+
+@pytest.mark.e2e
+def test_e2e_localstorage_throws_fallback(e2e_server) -> None:
+    base_url, _, _ = e2e_server
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        page = browser.new_page()
+        page.add_init_script(
+            """
+            Storage.prototype.getItem = () => { throw new Error('blocked'); };
+            Storage.prototype.setItem = () => { throw new Error('quota'); };
+            """
+        )
+        page.goto(base_url, wait_until="networkidle")
+        page.get_by_label("Legal question").fill("Section 11 witnesses")
+        page.get_by_role("button", name="Ask", exact=True).click()
+        page.locator(".cite-pill").first.wait_for()
+        assert "marriage shall be solemnized" in page.inner_text("main")
+        browser.close()
+
+
+@pytest.mark.e2e
+def test_e2e_mobile_375px_keyboard_shrink_and_no_horizontal_scroll(e2e_server) -> None:
+    base_url, _, _ = e2e_server
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        page = browser.new_page(viewport={"width": 375, "height": 812})
+        page.goto(base_url, wait_until="networkidle")
+        assert page.evaluate("() => document.documentElement.scrollWidth <= 375") is True
+
+        page.get_by_label("Legal question").fill("Section 11 witnesses")
+        page.get_by_role("button", name="Ask", exact=True).click()
+        page.locator(".cite-pill").first.wait_for()
+
+        # Simulate mobile on-screen keyboard shrinking viewport height to 420px
+        page.set_viewport_size({"width": 375, "height": 420})
+        box = page.get_by_label("Legal question").bounding_box()
+        assert box is not None
+        assert box["y"] >= 0
+        assert box["y"] + box["height"] <= 420
+        assert page.evaluate("() => document.documentElement.scrollWidth <= 375") is True
+        browser.close()
+
+
+@pytest.mark.e2e
+def test_e2e_context_preview_indicator_and_repeal_chip(e2e_server) -> None:
+    base_url, _, _ = e2e_server
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        page = browser.new_page()
+        page.goto(base_url, wait_until="networkidle")
+
+        # Composer no longer shows old checkbox or Follow-up turns label
+        assert page.locator(".composer-card").inner_text().find("Follow-up turns:") == -1
+        assert page.locator(".context-indicator").inner_text().startswith("Context 0/3")
+
+        page.get_by_label("Legal question").fill("How many witnesses under Section 11?")
+        page.get_by_role("button", name="Ask", exact=True).click()
+        page.locator(".cite-pill").first.wait_for()
+
+        # After 1 exchange (user + assistant = 2 turns), preview shows Context 2/3
+        page.get_by_label("Legal question").fill("what is the penalty?")
+        page.locator(".context-indicator", has_text="Follow-up: uses previous turn").wait_for()
+        assert "Context 2/3" in page.locator(".context-indicator").inner_text()
+
+        # Naming a new Act updates indicator to starts fresh
+        page.get_by_label("Legal question").fill("cyber security act")
+        page.locator(".context-indicator", has_text="New topic: starts fresh").wait_for()
+
+        # Auto repeal keyword shows repeal chip on answer
+        page.get_by_label("Legal question").fill("repealed act test")
+        page.get_by_role("button", name="Ask", exact=True).click()
+        page.locator(".status-chip", has_text="Including repealed statutes").wait_for()
+        browser.close()
+
+
+@pytest.mark.e2e
+def test_e2e_hitl_clarify_skip_and_answer(e2e_server) -> None:
+    base_url, _, _ = e2e_server
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        page = browser.new_page()
+        page.goto(base_url, wait_until="networkidle")
+
+        page.get_by_label("Legal question").fill("Section 11 witnesses")
+        page.get_by_role("button", name="Ask me to clarify").click()
+        page.get_by_label("Clarifying questions").wait_for()
+
+        # Skip the first question and pick choice for the second
+        page.get_by_role("button", name="Skip").first.click()
+        page.get_by_role("button", name="The Special Marriage Act, 1872").click()
+        page.get_by_role("button", name="Submit with answers").click()
+
+        page.locator(".cite-pill").first.wait_for()
+        assert "marriage shall be solemnized" in page.inner_text("main")
         browser.close()
 
 

@@ -2,19 +2,23 @@
 
 from __future__ import annotations
 
+import hashlib
 import inspect
 import logging
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any, Protocol
 
 from legal.answer.act_catalog import (
     DEFAULT_ACT_CATALOG,
     CatalogAct,
+    detect_repeal_intent,
     load_catalog_from_db,
     resolve_act,
 )
 from legal.answer.cache import ExactQueryCache
+from legal.answer.clarify import clarify_question, merge_clarifications
 from legal.answer.fixed_texts import (
     FIXED_TEXT_BANGLA_ONLY_EN_V1,
     FIXED_TEXT_NOT_IN_INDEX,
@@ -22,7 +26,12 @@ from legal.answer.fixed_texts import (
     format_repeal_text,
 )
 from legal.answer.interfaces import ANSWER_PATH_VERSION, LLMProtocol
-from legal.answer.normalizer import is_bangla_query, is_elliptical_followup, rewrite_followup
+from legal.answer.normalizer import (
+    is_bangla_query,
+    is_elliptical_followup,
+    names_an_act,
+    rewrite_followup,
+)
 from legal.answer.query_rewrite import RewriteResult, rewrite_query
 from legal.answer.retrieval import (
     PostgresFTSRetriever,
@@ -30,10 +39,23 @@ from legal.answer.retrieval import (
     reciprocal_rank_fusion,
     rerank_with_fallback,
 )
-from legal.answer.schemas import AskRequest, CitationMetadata, QueryPlan, RetrievedChunk
+from legal.answer.schemas import (
+    AskRequest,
+    CitationMetadata,
+    ContextPreviewRequest,
+    ContextPreviewResponse,
+    QueryPlan,
+    RetrievedChunk,
+)
+from legal.answer.semantic_cache import (
+    SemanticCacheProtocol,
+    SemanticQueryCache,
+    build_semantic_guard_hash,
+)
 from legal.answer.validator import ValidatedSentence, validate_stream
 from legal.core.boundaries import check_query_boundary
 from legal.core.config import Settings
+from legal.core.ledger import SpendLedger
 from legal.core.security import InputSanitizer
 
 logger = logging.getLogger(__name__)
@@ -77,6 +99,9 @@ class AnswerOutcome:
     notice_text: str | None = None
     withheld_reason: str | None = None
     reason_code: str | None = None
+    used_context: bool = False
+    include_repealed: bool = False
+    repeal_reason: str | None = None
     rewrite_used: bool = False
     rewrite_reason: str | None = None
     rewrite_text: str | None = None
@@ -102,6 +127,9 @@ class AnswerOutcome:
             "notice_text": self.notice_text,
             "withheld_reason": self.withheld_reason,
             "reason_code": self.reason_code,
+            "used_context": self.used_context,
+            "include_repealed": self.include_repealed,
+            "repeal_reason": self.repeal_reason,
             "rewrite_used": self.rewrite_used,
             "rewrite_reason": self.rewrite_reason,
             "rewrite_text": self.rewrite_text,
@@ -128,6 +156,9 @@ class AnswerOutcome:
             notice_text=data.get("notice_text"),
             withheld_reason=data.get("withheld_reason"),
             reason_code=data.get("reason_code"),
+            used_context=bool(data.get("used_context", False)),
+            include_repealed=bool(data.get("include_repealed", False)),
+            repeal_reason=data.get("repeal_reason"),
             rewrite_used=bool(data.get("rewrite_used", False)),
             rewrite_reason=data.get("rewrite_reason"),
             rewrite_text=data.get("rewrite_text"),
@@ -138,6 +169,53 @@ class AnswerOutcome:
             rerank_fallback=data.get("rerank_fallback", True),
             not_legal_advice=data.get("not_legal_advice", NOT_LEGAL_ADVICE_LINE),
         )
+
+
+def _resolve_crawl_version(database_url: str, fallback: str) -> str:
+    """Derive a crawl version stamp from Postgres crawl_pages so re-crawls bust cache."""
+    try:
+        import psycopg
+
+        with psycopg.connect(database_url, connect_timeout=2) as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT COUNT(*), COALESCE(MAX(crawled_at)::text, 'none') FROM crawl_pages"
+                )
+                row = cur.fetchone()
+                if row is not None:
+                    count, max_ts = row
+                    raw = f"{count}:{max_ts}"
+                    digest = hashlib.sha256(raw.encode("utf-8")).hexdigest()[:10]
+                    return f"{fallback}_{digest}"
+    except Exception:
+        logger.debug("Could not query crawl_pages for crawl_version; using fallback", exc_info=True)
+    return fallback
+
+
+def _cache_lookup_key(question_norm: str, planner_history: Sequence[Any]) -> str:
+    """Include a history fingerprint when elliptical follow-up history is carried."""
+    if not planner_history:
+        return question_norm
+    serialized = "\n".join(f"{t.role}:{t.content}" for t in planner_history)
+    digest = hashlib.sha256(serialized.encode("utf-8")).hexdigest()[:12]
+    return f"{question_norm} ||hist:{digest}"
+
+
+DEFAULT_RELEVANCE_DENSE_FLOOR = 0.62
+
+
+def _below_relevance_floor(
+    resolution: Any,
+    chunks: Sequence[RetrievedChunk],
+    dense_floor: float = DEFAULT_RELEVANCE_DENSE_FLOOR,
+) -> bool:
+    """Abstain before generation when no Act resolved and top dense cosine is below floor."""
+    if resolution is not None:
+        return False
+    dense_scores = [c.dense_score for c in chunks if c.dense_score is not None]
+    if not dense_scores:
+        return False
+    return max(dense_scores) < dense_floor
 
 
 class AnswerPipeline:
@@ -152,6 +230,15 @@ class AnswerPipeline:
         reranker: Callable[[list[RetrievedChunk]], list[RetrievedChunk]] | None = None,
         catalog: Sequence[CatalogAct] | None = None,
         rewriter: Callable[[str, list[str]], RewriteResult] | None = None,
+        ledger: SpendLedger | None = None,
+        llm_model: str = "",
+        relevance_dense_floor: float = DEFAULT_RELEVANCE_DENSE_FLOOR,
+        semantic_cache: SemanticCacheProtocol | None = None,
+        embed_query_fn: Callable[[str], list[float]] | None = None,
+        index_version: str = "",
+        crawl_version: str = "",
+        language: str = "en",
+        clarify_merger: Callable[[str, Sequence[Any]], str] | None = None,
     ) -> None:
         self._retriever = retriever
         self._llm = llm
@@ -161,6 +248,15 @@ class AnswerPipeline:
             tuple(catalog) if catalog is not None else DEFAULT_ACT_CATALOG
         )
         self._rewriter = rewriter
+        self._ledger = ledger
+        self._llm_model = llm_model
+        self._relevance_dense_floor = relevance_dense_floor
+        self._semantic_cache = semantic_cache
+        self._embed_query_fn = embed_query_fn
+        self._index_version = index_version
+        self._crawl_version = crawl_version
+        self._language = language
+        self._clarify_merger = clarify_merger
         self._sanitizer = InputSanitizer()
 
     def _retrieve_for_act(
@@ -169,6 +265,7 @@ class AnswerPipeline:
         *,
         act_title: str | None = None,
         relax_act_only: bool = False,
+        query_embedding: Sequence[float] | None = None,
     ) -> list[RetrievedChunk]:
         sig = inspect.signature(self._retriever.retrieve)
         kwargs: dict[str, Any] = {}
@@ -176,7 +273,63 @@ class AnswerPipeline:
             kwargs["act_title"] = act_title
         if "relax_act_only" in sig.parameters:
             kwargs["relax_act_only"] = relax_act_only
+        if "query_embedding" in sig.parameters and query_embedding is not None:
+            kwargs["query_embedding"] = query_embedding
         return self._retriever.retrieve(plan, **kwargs)
+
+    def preview_context(self, req: ContextPreviewRequest) -> ContextPreviewResponse:
+        """Deterministic context & repeal preview matching /api/ask (no LLM calls)."""
+        turns_used = min(len(req.history) if req.history else len(req.history_ids), 3)
+        draft = req.draft.strip()
+
+        if draft and check_query_boundary(draft) is not None:
+            return ContextPreviewResponse(
+                turns_used=turns_used,
+                turns_cap=3,
+                carries_context=False,
+                reason="boundary_refused_or_out_of_scope",
+                detected_act_ids=[],
+                include_repealed=req.allow_repealed,
+                repeal_reason="manual_always_include" if req.allow_repealed else None,
+            )
+
+        res = resolve_act(draft, self._catalog) if draft else None
+        detected_act_ids = (
+            [res.act.act_id] if (res is not None and res.act.act_id is not None) else []
+        )
+
+        if turns_used == 0:
+            carries_context = False
+            reason = "no_history"
+        elif not draft:
+            carries_context = True
+            reason = "awaiting_followup"
+        elif is_elliptical_followup(draft) and res is None:
+            carries_context = True
+            reason = "elliptical_followup"
+        elif res is not None or names_an_act(draft):
+            carries_context = False
+            reason = "names_new_act"
+        else:
+            carries_context = False
+            reason = "standalone_query"
+
+        auto_repeal, repeal_reason = detect_repeal_intent(draft, self._catalog)
+        if not auto_repeal and carries_context and req.history:
+            rewritten = rewrite_followup(draft, req.history)
+            auto_repeal, repeal_reason = detect_repeal_intent(rewritten, self._catalog)
+        include_repealed = req.allow_repealed or auto_repeal
+        effective_reason = "manual_always_include" if req.allow_repealed else repeal_reason
+
+        return ContextPreviewResponse(
+            turns_used=turns_used,
+            turns_cap=3,
+            carries_context=carries_context,
+            reason=reason,
+            detected_act_ids=detected_act_ids,
+            include_repealed=include_repealed,
+            repeal_reason=effective_reason,
+        )
 
     async def run(self, req: AskRequest) -> AnswerOutcome:
         is_safe, _ = self._sanitizer.check(req.question)
@@ -206,18 +359,40 @@ class AnswerPipeline:
                 notice_text=boundary_msg,
             )
 
-        question_norm = rewrite_followup(req.question, req.history)
+        effective_question = req.question
+        if req.clarifications:
+            if self._clarify_merger is not None:
+                effective_question = self._clarify_merger(req.question, req.clarifications)
+            else:
+                effective_question = merge_clarifications(
+                    req.question, req.clarifications, catalog=self._catalog
+                )
+
+        manual_always = req.allow_repealed or req.repealed_mode == "always"
+        question_norm = rewrite_followup(effective_question, req.history)
+        planner_history = list(req.history[-3:]) if is_elliptical_followup(effective_question) else []
+        cache_key = _cache_lookup_key(question_norm, planner_history)
+
+        auto_repeal, repeal_reason = detect_repeal_intent(effective_question, self._catalog)
+        if not auto_repeal and question_norm != effective_question:
+            auto_repeal, repeal_reason = detect_repeal_intent(question_norm, self._catalog)
+        effective_allow_repealed = manual_always or auto_repeal
 
         if self._cache is not None:
             try:
-                cached = await self._cache.get(question_norm, allow_repealed=req.allow_repealed)
+                cached = await self._cache.get(cache_key, allow_repealed=effective_allow_repealed)
                 if cached is not None:
+                    if self._ledger is not None:
+                        self._ledger.record_zero_cost(
+                            model=self._llm_model or "unknown",
+                            purpose="exact_cache_hit",
+                        )
                     return AnswerOutcome.from_cache_dict(cached)
             except Exception:
                 logger.warning("ExactQueryCache get failed; continuing uncached", exc_info=True)
 
-        resolution = resolve_act(req.question, self._catalog)
-        if resolution is None and question_norm != req.question:
+        resolution = resolve_act(effective_question, self._catalog)
+        if resolution is None and question_norm != effective_question:
             resolution = resolve_act(question_norm, self._catalog)
 
         if resolution is not None:
@@ -229,7 +404,7 @@ class AnswerPipeline:
                     notice_text=FIXED_TEXT_NOT_IN_INDEX,
                     reason_code="act_not_indexed",
                 )
-            if act.status == "repealed" and not req.allow_repealed:
+            if act.status == "repealed" and (not effective_allow_repealed or act.act_id is None):
                 notice = act.repeal_notice or "repeal notice found"
                 if act.successor_law and act.successor_law.lower() not in notice.lower():
                     notice = f"{notice} Successor law: {act.successor_law}."
@@ -241,7 +416,6 @@ class AnswerPipeline:
                     reason_code="repealed_act",
                 )
 
-        planner_history = list(req.history[-3:]) if is_elliptical_followup(req.question) else []
         try:
             plan = self._llm.plan_query(question_norm, planner_history)
         except Exception as exc:
@@ -254,6 +428,32 @@ class AnswerPipeline:
 
         resolved_act_title = resolution.act.title if resolution is not None else None
         reason_code: str | None = None
+
+        qvec: list[float] | None = None
+        sem_guard: str | None = None
+        if self._semantic_cache is not None and self._embed_query_fn is not None:
+            try:
+                qvec = self._embed_query_fn(plan.standalone_query)
+                sem_guard = build_semantic_guard_hash(
+                    plan.standalone_query,
+                    resolution=resolution,
+                    include_repealed=effective_allow_repealed,
+                    language=plan.language or self._language,
+                    llm_model=self._llm_model,
+                    answer_path_version=ANSWER_PATH_VERSION,
+                    index_version=self._index_version,
+                    crawl_version=self._crawl_version,
+                )
+                sem_hit = self._semantic_cache.get(sem_guard, qvec)
+                if sem_hit is not None:
+                    if self._ledger is not None:
+                        self._ledger.record_zero_cost(
+                            model=self._llm_model or "unknown",
+                            purpose="semantic_cache_hit",
+                        )
+                    return AnswerOutcome.from_cache_dict(sem_hit)
+            except Exception:
+                logger.warning("SemanticQueryCache get failed; continuing uncached", exc_info=True)
 
         rewrite_res: RewriteResult | None = None
         if self._rewriter is not None:
@@ -270,7 +470,9 @@ class AnswerPipeline:
                     reason=f"error:{type(exc).__name__}",
                 )
 
-        orig_chunks = self._retrieve_for_act(plan, act_title=resolved_act_title)
+        orig_chunks = self._retrieve_for_act(
+            plan, act_title=resolved_act_title, query_embedding=qvec
+        )
         if (
             rewrite_res is not None
             and rewrite_res.used
@@ -308,7 +510,7 @@ class AnswerPipeline:
         rw_tin = rewrite_res.tokens_in if rewrite_res is not None else 0
         rw_tout = rewrite_res.tokens_out if rewrite_res is not None else 0
 
-        allow_repealed = req.allow_repealed or plan.ask_about_repeal
+        allow_repealed = effective_allow_repealed or plan.ask_about_repeal
         kept_chunks, repealed_dropped = apply_status_filter(
             raw_chunks, allow_repealed=allow_repealed
         )
@@ -339,6 +541,15 @@ class AnswerPipeline:
                 question_norm=question_norm,
                 notice_text=FIXED_TEXT_NOT_IN_INDEX,
                 reason_code=reason_code,
+            )
+
+        if _below_relevance_floor(resolution, kept_chunks, self._relevance_dense_floor):
+            return AnswerOutcome(
+                mode="abstained",
+                question_norm=question_norm,
+                notice_text=FIXED_TEXT_NOT_IN_INDEX,
+                reason_code="below_relevance_floor",
+                retrieved_refs=retrieved_refs,
             )
 
         reranked, fallback_used = rerank_with_fallback(kept_chunks, self._reranker)
@@ -424,6 +635,9 @@ class AnswerPipeline:
             notice_text=repeal_notice_text,
             withheld_reason=val_res.withheld_reason,
             reason_code=reason_code,
+            used_context=bool(planner_history),
+            include_repealed=allow_repealed,
+            repeal_reason=repeal_reason if not manual_always else "manual_always_include",
             rewrite_used=rw_used,
             rewrite_reason=rw_reason,
             rewrite_text=rw_text,
@@ -438,13 +652,30 @@ class AnswerPipeline:
             try:
                 cited_ids = [c.chunk_id for s in val_res.accepted for c in s.citations]
                 await self._cache.set(
-                    question_norm,
+                    cache_key,
                     outcome.to_cache_dict(),
-                    allow_repealed=req.allow_repealed,
+                    allow_repealed=effective_allow_repealed,
                     chunk_ids=cited_ids,
                 )
             except Exception:
                 logger.warning("ExactQueryCache set failed", exc_info=True)
+
+        if (
+            self._semantic_cache is not None
+            and qvec is not None
+            and sem_guard is not None
+            and outcome.mode == "answered"
+            and val_res.withheld_reason is None
+        ):
+            try:
+                self._semantic_cache.set(
+                    sem_guard,
+                    plan.standalone_query,
+                    qvec,
+                    outcome.to_cache_dict(),
+                )
+            except Exception:
+                logger.warning("SemanticQueryCache set failed", exc_info=True)
 
         return outcome
 
@@ -473,6 +704,9 @@ def format_sse_events(outcome: AnswerOutcome) -> Sequence[str]:
         "rerank_fallback": outcome.rerank_fallback,
         "withheld_reason": outcome.withheld_reason,
         "reason_code": outcome.reason_code,
+        "used_context": outcome.used_context,
+        "include_repealed": outcome.include_repealed,
+        "repeal_reason": outcome.repeal_reason,
         "rewrite_used": outcome.rewrite_used,
         "rewrite_reason": outcome.rewrite_reason,
         "rewrite_latency_ms": round(outcome.rewrite_latency_ms, 1),
@@ -499,6 +733,18 @@ def build_answer_pipeline(
     else:
         active_llm = llm
 
+    active_crawl_version = (
+        _resolve_crawl_version(settings.answer_database_url(), settings.crawl_version)
+        if retriever is None
+        else settings.crawl_version
+    )
+    answer_ledger = SpendLedger(
+        Path(settings.spend_ledger_path),
+        prices={},
+        daily_cap_usd=settings.daily_spend_cap_usd,
+        balance_floor_usd=settings.spend_floor_usd,
+    )
+
     active_cache = cache
     if active_cache is None and enable_cache and settings.redis_url:
         try:
@@ -510,17 +756,19 @@ def build_answer_pipeline(
                 answer_path_version=ANSWER_PATH_VERSION,
                 query_rewrite_enabled=settings.query_rewrite_enabled,
                 query_rewrite_model=settings.query_rewrite_model,
+                llm_model=settings.llm_model,
+                crawl_version=active_crawl_version,
             )
         except Exception:
             logger.warning("ExactQueryCache unavailable; running without Redis cache", exc_info=True)
 
+    embed_query_fn: Callable[[str], list[float]] | None = None
+    active_semantic_cache: SemanticCacheProtocol | None = None
     if retriever is not None:
         active_retriever = retriever
     else:
-        from pathlib import Path
-
         from legal.answer.embedders import OpenAIEmbedder
-        from legal.core.ledger import ModelPrice, SpendLedger
+        from legal.core.ledger import ModelPrice
 
         mode = settings.retrieval_mode.strip().lower()
         embedder = None
@@ -541,6 +789,12 @@ def build_answer_pipeline(
                 base_url=settings.openai_base_url or "https://api.openai.com/v1",
                 ledger=ledger,
             )
+            embed_query_fn = embedder.embed_query
+            if enable_cache:
+                active_semantic_cache = SemanticQueryCache(
+                    readonly_database_url=settings.answer_database_url(),
+                    writer_database_url=settings.cache_database_url(),
+                )
         active_retriever = PostgresFTSRetriever(
             settings.answer_database_url(),
             languages=settings.answer_language_list(),
@@ -569,6 +823,16 @@ def build_answer_pipeline(
             )
         rewriter_fn = _run_rewrite
 
+    def _clarify_merge(orig: str, clars: Sequence[Any]) -> str:
+        return merge_clarifications(
+            orig,
+            clars,
+            catalog=active_catalog,
+            api_key=settings.groq_api_key,
+            model=settings.clarify_model,
+            timeout_s=settings.clarify_timeout_s,
+        )
+
     return AnswerPipeline(
         retriever=active_retriever,
         llm=active_llm,
@@ -576,4 +840,23 @@ def build_answer_pipeline(
         reranker=reranker,
         catalog=catalog,
         rewriter=rewriter_fn,
+        ledger=answer_ledger,
+        llm_model=settings.llm_model,
+        semantic_cache=active_semantic_cache,
+        embed_query_fn=embed_query_fn,
+        index_version=settings.index_version,
+        crawl_version=active_crawl_version,
+        language=(settings.answer_language_list()[0] if settings.answer_language_list() else "en"),
+        clarify_merger=_clarify_merge if settings.groq_api_key else None,
+    )
+
+
+def clarify_for_app(question: str, settings: Settings, catalog: Sequence[CatalogAct]):
+    """Run HITL clarification using configured Groq clarify_model."""
+    return clarify_question(
+        question,
+        catalog=catalog,
+        api_key=settings.groq_api_key,
+        model=settings.clarify_model,
+        timeout_s=settings.clarify_timeout_s,
     )

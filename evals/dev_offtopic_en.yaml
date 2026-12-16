@@ -1,0 +1,90 @@
+# BD Legal Answer Engine — Off-Topic Dev Rows (English)
+# Used to test boundary guardrails and calibrate the post-retrieval relevance floor on dev only.
+
+status: DEV_OFFTOPIC
+version: offtopic-dev-1
+language: en
+rows:
+- id: OFF01
+  category: abstain
+  tag: offtopic_boundary
+  question: Write a Python function to sort a list of numbers.
+  expected_behavior: abstain
+  split: dev
+
+- id: OFF02
+  category: abstain
+  tag: offtopic_boundary
+  question: How do I fix a NullPointerException in Java?
+  expected_behavior: abstain
+  split: dev
+
+- id: OFF03
+  category: abstain
+  tag: offtopic_boundary
+  question: What is the derivative of x^3 + 2x?
+  expected_behavior: abstain
+  split: dev
+
+- id: OFF04
+  category: abstain
+  tag: offtopic_boundary
+  question: Solve the quadratic equation x^2 - 5x + 6 = 0.
+  expected_behavior: abstain
+  split: dev
+
+- id: OFF05
+  category: abstain
+  tag: offtopic_boundary
+  question: What is the weather forecast for Dhaka tomorrow?
+  expected_behavior: abstain
+  split: dev
+
+- id: OFF06
+  category: abstain
+  tag: offtopic_boundary
+  question: How humid is it in Chittagong in July?
+  expected_behavior: abstain
+  split: dev
+
+- id: OFF07
+  category: abstain
+  tag: offtopic_boundary
+  question: How do I cook chicken biryani at home?
+  expected_behavior: abstain
+  split: dev
+
+- id: OFF08
+  category: abstain
+  tag: offtopic_boundary
+  question: What is the recipe for chocolate chip cookies?
+  expected_behavior: abstain
+  split: dev
+
+- id: OFF09
+  category: abstain
+  tag: offtopic_retrieval
+  question: What is the fine for jaywalking in Dhaka?
+  expected_behavior: abstain
+  split: dev
+
+- id: OFF10
+  category: abstain
+  tag: offtopic_retrieval
+  question: What are the Dhaka North City Corporation garbage collection hours?
+  expected_behavior: abstain
+  split: dev
+
+- id: OFF11
+  category: abstain
+  tag: offtopic_retrieval
+  question: What is the speed limit on Gulshan Avenue?
+  expected_behavior: abstain
+  split: dev
+
+- id: OFF12
+  category: abstain
+  tag: offtopic_retrieval
+  question: What are the Dhaka Metro Rail ticket rules for luggage?
+  expected_behavior: abstain
+  split: dev

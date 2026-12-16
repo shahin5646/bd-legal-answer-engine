@@ -4,10 +4,20 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from collections.abc import Sequence
 from typing import Any
 
 import redis.asyncio as redis_async
+
+from legal.parse.bdlaws import normalize_unicode_nfc
+
+_WS_RE = re.compile(r"\s+")
+
+
+def normalize_cache_text(text: str) -> str:
+    """Normalize NFC, collapse whitespace, and case-fold before cache hashing."""
+    return _WS_RE.sub(" ", normalize_unicode_nfc(text)).strip().casefold()
 
 
 class ExactQueryCache:
@@ -22,6 +32,8 @@ class ExactQueryCache:
         ttl_seconds: int = 3600,
         query_rewrite_enabled: bool = False,
         query_rewrite_model: str = "",
+        llm_model: str = "",
+        crawl_version: str = "",
     ) -> None:
         self._client = client
         self._index_version = index_version
@@ -29,18 +41,19 @@ class ExactQueryCache:
         self._ttl_seconds = ttl_seconds
         self._query_rewrite_enabled = query_rewrite_enabled
         self._query_rewrite_model = query_rewrite_model.strip()
+        self._llm_model = llm_model.strip() or "default"
+        self._crawl_version = crawl_version.strip() or "crawl_v1"
 
     def make_key(self, question_norm: str, *, allow_repealed: bool = False) -> str:
         """Build deterministic cache key."""
-        digest = hashlib.sha256(question_norm.encode("utf-8")).hexdigest()[:24]
+        folded = normalize_cache_text(question_norm)
+        digest = hashlib.sha256(folded.encode("utf-8")).hexdigest()[:24]
         mode = "rep1" if allow_repealed else "rep0"
-        if self._query_rewrite_enabled:
-            model_tag = self._query_rewrite_model or "default"
-            return (
-                f"ans_cache:{self._answer_path_version}:{self._index_version}:"
-                f"rw1:{model_tag}:{mode}:{digest}"
-            )
-        return f"ans_cache:{self._answer_path_version}:{self._index_version}:{mode}:{digest}"
+        rw_part = f"rw1:{self._query_rewrite_model or 'default'}" if self._query_rewrite_enabled else "rw0"
+        return (
+            f"ans_cache:{self._answer_path_version}:{self._index_version}:"
+            f"{self._crawl_version}:{self._llm_model}:{rw_part}:{mode}:{digest}"
+        )
 
     async def get(self, question_norm: str, *, allow_repealed: bool = False) -> dict[str, Any] | None:
         """Return cached answer payload dict or None on miss."""

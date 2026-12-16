@@ -60,6 +60,7 @@ class Settings(BaseSettings):
     retrieval_mode: str = "rrf"
     database_url: str = "postgresql://legal:legal@localhost:5432/legal"
     database_url_readonly: str | None = None
+    cache_writer_database_url: str | None = None
     db_connect_timeout_seconds: int = 2
     llm_api_key: str = ""
     llm_base_url: str = ""
@@ -68,6 +69,7 @@ class Settings(BaseSettings):
     rerank_api_key: str = ""
     rerank_model: str = ""
     index_version: str = "bakeoff_openai_3_large_v2_nfc"
+    crawl_version: str = "crawl_v1"
     spend_ledger_path: str = "logs/embedding_spend_ledger.jsonl"
     crawler_user_agent: str = "BDLegalEngineBot/0.1 (+contact: shahinsmnok99@gmail.com)"
     crawl_delay_seconds: float = 2.2
@@ -81,6 +83,8 @@ class Settings(BaseSettings):
     groq_api_key: str | None = None
     query_rewrite_model: str = "openai/gpt-oss-120b"
     query_rewrite_timeout_s: float = 4.0
+    clarify_model: str = "openai/gpt-oss-20b"
+    clarify_timeout_s: float = 4.0
 
     def answer_language_list(self) -> tuple[str, ...]:
         """Return configured answer/retrieval languages (default ('en',))."""
@@ -99,6 +103,10 @@ class Settings(BaseSettings):
             "DATABASE_URL_READONLY is unset; falling back to DATABASE_URL for answer/retrieval path"
         )
         return self.database_url
+
+    def cache_database_url(self) -> str | None:
+        """Return CACHE_WRITER_DATABASE_URL when set (privileged only on semantic cache)."""
+        return self.cache_writer_database_url or None
 
 
 settings = Settings()

@@ -72,16 +72,34 @@ def reciprocal_rank_fusion(
     """Fuse multiple ranked chunk lists using Reciprocal Rank Fusion (RRF)."""
     scores: dict[str, float] = {}
     best_chunk: dict[str, RetrievedChunk] = {}
+    best_dense: dict[str, float] = {}
+    best_fts: dict[str, float] = {}
 
     for lst in ranked_lists:
         for rank, chunk in enumerate(lst, start=1):
             scores[chunk.chunk_id] = scores.get(chunk.chunk_id, 0.0) + 1.0 / (k + rank)
             if chunk.chunk_id not in best_chunk:
                 best_chunk[chunk.chunk_id] = chunk
+            if chunk.dense_score is not None:
+                prev = best_dense.get(chunk.chunk_id)
+                best_dense[chunk.chunk_id] = (
+                    chunk.dense_score if prev is None else max(prev, chunk.dense_score)
+                )
+            if chunk.fts_score is not None:
+                prev_f = best_fts.get(chunk.chunk_id)
+                best_fts[chunk.chunk_id] = (
+                    chunk.fts_score if prev_f is None else max(prev_f, chunk.fts_score)
+                )
 
     ordered_ids = sorted(scores.keys(), key=lambda cid: (-scores[cid], cid))
     return [
-        best_chunk[cid].model_copy(update={"score": scores[cid]})
+        best_chunk[cid].model_copy(
+            update={
+                "score": scores[cid],
+                "dense_score": best_dense.get(cid, best_chunk[cid].dense_score),
+                "fts_score": best_fts.get(cid, best_chunk[cid].fts_score),
+            }
+        )
         for cid in ordered_ids
     ]
 
@@ -224,6 +242,7 @@ class PostgresFTSRetriever:
                     act_id=act_id,
                     text=text,
                     score=float(rank),
+                    fts_score=float(rank),
                     metadata=meta,
                 )
             )
@@ -298,6 +317,7 @@ class PostgresFTSRetriever:
                     act_id=act_id,
                     text=text,
                     score=float(rank),
+                    dense_score=float(rank),
                     metadata=meta,
                 )
             )
@@ -376,6 +396,7 @@ class PostgresFTSRetriever:
         limit_per_list: int = 8,
         act_title: str | None = None,
         relax_act_only: bool = False,
+        query_embedding: Sequence[float] | None = None,
     ) -> list[RetrievedChunk]:
         """Run FTS, dense, or RRF retrieval filtered by active index_versions and ANSWER_LANGUAGES."""
         targets = list(plan.targets)
@@ -387,11 +408,14 @@ class PostgresFTSRetriever:
                 raise RuntimeError(
                     "No active populated index_versions row found; refusing dense retrieval."
                 )
-            if self._embedder is None:
-                raise RuntimeError(
-                    "Dense retrieval requires an embedder configured with SpendLedger pricing and key."
-                )
-            qvec = self._embedder.embed_query(plan.standalone_query)
+            if query_embedding is not None:
+                qvec = list(query_embedding)
+            else:
+                if self._embedder is None:
+                    raise RuntimeError(
+                        "Dense retrieval requires an embedder configured with SpendLedger pricing and key."
+                    )
+                qvec = self._embedder.embed_query(plan.standalone_query)
         else:
             qvec = None
 

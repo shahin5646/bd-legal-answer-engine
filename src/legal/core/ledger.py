@@ -123,3 +123,20 @@ class SpendLedger:
         with self.ledger_path.open("a", encoding="utf-8") as f:
             f.write(json.dumps(entry) + "\n")
         return cost_usd
+
+    def record_zero_cost(self, *, model: str, purpose: str) -> float:
+        """Append a $0.00 accounting entry (e.g. cache hit) without requiring a price."""
+        self.ledger_path.parent.mkdir(parents=True, exist_ok=True)
+        now = datetime.datetime.now(datetime.UTC)
+        entry = {
+            "ts": now.isoformat(),
+            "date": now.date().isoformat(),
+            "model": model,
+            "purpose": purpose,
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "cost_usd": 0.0,
+        }
+        with self.ledger_path.open("a", encoding="utf-8") as f:
+            f.write(json.dumps(entry) + "\n")
+        return 0.0

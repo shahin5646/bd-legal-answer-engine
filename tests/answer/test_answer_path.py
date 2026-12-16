@@ -720,6 +720,32 @@ def test_validator_quote_edge_normalization_and_strict_word_checks() -> None:
     assert reason_short is not None and reason_short.startswith("quote_too_short:")
 
 
+def test_validator_rejects_wrong_bare_section_reference() -> None:
+    from legal.answer.validator import validate_sentence
+
+    chunk = _make_chunk(
+        "c_6a",
+        section_number="6A",
+        text="[6A. (1) Notwithstanding anything contained, an investigation shall be completed within fifteen working days.]",
+        act_title="The Explosive Substances Act, 1908",
+    )
+    wrong_bare = AnswerSentence(
+        sentence_text='Under section 9, "an investigation shall be completed within fifteen working days."',
+        cited_chunk_ids=["c_6a"],
+    )
+    val_bad, reason_bad, _ = validate_sentence(wrong_bare, {"c_6a": chunk})
+    assert val_bad is None
+    assert reason_bad == "wrong_section_ref:section 9"
+
+    right_bare = AnswerSentence(
+        sentence_text='Under section 6A, "an investigation shall be completed within fifteen working days."',
+        cited_chunk_ids=["c_6a"],
+    )
+    val_ok, reason_ok, _ = validate_sentence(right_bare, {"c_6a": chunk})
+    assert reason_ok is None
+    assert val_ok is not None
+
+
 @pytest.mark.integration
 def test_postgres_fts_nfc_normalizes_bangla_ya_queries() -> None:
     from legal.answer.retrieval import PostgresFTSRetriever
@@ -1384,7 +1410,7 @@ def test_validator_rejects_repealed_citation_without_repeal_notice_text_and_nega
 def test_answer_system_prompt_direct_citation_and_version_bump() -> None:
     from legal.answer.interfaces import ANSWER_SYSTEM_PROMPT
 
-    assert ANSWER_PATH_VERSION == "w3a_v5"
+    assert ANSWER_PATH_VERSION == "w3a_v7"
     assert "Cite ONLY the specific chunk_ids" in ANSWER_SYSTEM_PROMPT
     assert "NEVER include [chunk_id] tags" in ANSWER_SYSTEM_PROMPT
     assert "preserve statutory qualifiers" in ANSWER_SYSTEM_PROMPT
@@ -1490,3 +1516,18 @@ async def test_missing_act_abstains_on_validator_reject_and_cache_reuses_result(
     assert r2.mode == "answered" and r2.cache_hit is True
     assert ret_cached.calls == 1
     assert llm_cached.calls == 1
+
+
+def test_rewrite_followup_walks_back_to_act_turn() -> None:
+    from legal.answer.normalizer import rewrite_followup
+    from legal.answer.schemas import HistoryTurn
+
+    history = [
+        HistoryTurn(role="user", content="What are deadlines under section 6A of The Explosive Substances Act, 1908?"),
+        HistoryTurn(role="assistant", content="Section 6A provides 15 working days."),
+        HistoryTurn(role="user", content="How does section 6A regulate extensions?"),
+        HistoryTurn(role="assistant", content="7 working days."),
+    ]
+    rewritten = rewrite_followup("What limits apply on transfer under section 6A?", history)
+    assert "Explosive Substances Act, 1908" in rewritten
+    assert "What limits apply on transfer under section 6A?" in rewritten

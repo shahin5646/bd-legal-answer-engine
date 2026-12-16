@@ -7,7 +7,7 @@ from typing import Protocol
 from legal.answer.schemas import AnswerPayload, HistoryTurn, QueryPlan, RetrievedChunk
 from legal.core.security import fence_untrusted_text
 
-ANSWER_PATH_VERSION = "w3a_v5"
+ANSWER_PATH_VERSION = "w3a_v7"
 DEFAULT_LLM_TEMPERATURE = 0.1
 
 PLANNER_SYSTEM_PROMPT = (
@@ -24,7 +24,9 @@ ANSWER_SYSTEM_PROMPT = (
     "and NEVER include [chunk_id] tags inside sentence_text. Keep quotes verbatim in the "
     "chunk's own language, place commas and periods outside quotation marks, and preserve "
     "statutory qualifiers (such as 'to person or property' "
-    "or 'or' alternatives) when summarizing. If any cited Act has a repeal notice, explicitly "
+    "or 'or' alternatives) when summarizing. When a question asks about multiple conditions "
+    "or sub-sections, state the exact figures/time limits for each branch rather than referring "
+    "only to another sub-section. If any cited Act has a repeal notice, explicitly "
     "state that it is repealed in the sentence text. Return strict JSON matching AnswerPayload."
 )
 

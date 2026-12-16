@@ -11,7 +11,8 @@ export type SseHandlers = {
  */
 export async function readAskSseStream(
   body: ReadableStream<Uint8Array>,
-  handlers: SseHandlers
+  handlers: SseHandlers,
+  signal?: AbortSignal
 ): Promise<void> {
   const reader = body.getReader();
   const decoder = new TextDecoder();
@@ -42,21 +43,36 @@ export async function readAskSseStream(
     }
   };
 
-  while (true) {
-    const { done, value } = await reader.read();
-    if (value) {
-      buffer += decoder.decode(value, { stream: !done });
-      const parts = buffer.split(/\r?\n\r?\n/);
-      buffer = parts.pop() ?? "";
-      for (const part of parts) {
-        dispatchBlock(part);
+  const onAbort = () => {
+    void reader.cancel().catch(() => {});
+  };
+  if (signal) {
+    if (signal.aborted) {
+      onAbort();
+      throw new DOMException("Aborted", "AbortError");
+    }
+    signal.addEventListener("abort", onAbort, { once: true });
+  }
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (value) {
+        buffer += decoder.decode(value, { stream: !done });
+        const parts = buffer.split(/\r?\n\r?\n/);
+        buffer = parts.pop() ?? "";
+        for (const part of parts) {
+          dispatchBlock(part);
+        }
+      }
+      if (done) {
+        if (buffer.trim()) {
+          dispatchBlock(buffer);
+        }
+        break;
       }
     }
-    if (done) {
-      if (buffer.trim()) {
-        dispatchBlock(buffer);
-      }
-      break;
-    }
+  } finally {
+    signal?.removeEventListener("abort", onAbort);
   }
 }

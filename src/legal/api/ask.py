@@ -12,8 +12,20 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from starlette.background import BackgroundTask
 
-from legal.answer.pipeline import AnswerOutcome, AnswerPipeline, format_sse_events
-from legal.answer.schemas import AskRequest, FeedbackRequest
+from legal.answer.pipeline import (
+    AnswerOutcome,
+    AnswerPipeline,
+    clarify_for_app,
+    format_sse_events,
+)
+from legal.answer.schemas import (
+    AskRequest,
+    ClarifyRequest,
+    ClarifyResponse,
+    ContextPreviewRequest,
+    ContextPreviewResponse,
+    FeedbackRequest,
+)
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api", tags=["ask"])
@@ -112,6 +124,36 @@ async def ask(req: AskRequest, request: Request) -> StreamingResponse:
         media_type="text/event-stream",
         background=BackgroundTask(_persist_answer, outcome, request),
     )
+
+
+@router.post("/context/preview", response_model=ContextPreviewResponse)
+async def context_preview(req: ContextPreviewRequest, request: Request) -> ContextPreviewResponse:
+    """Deterministic preview of follow-up context gating and repeal auto-detection."""
+    _require_invite_token(request)
+    active_pipeline: AnswerPipeline | None = request.app.state.pipeline
+    if active_pipeline is None:
+        raise HTTPException(status_code=503, detail="Answer pipeline not configured")
+    return active_pipeline.preview_context(req)
+
+
+@router.post("/clarify", response_model=ClarifyResponse)
+async def clarify(req: ClarifyRequest, request: Request) -> ClarifyResponse:
+    """Return up to 2 statute-narrowing HITL clarifying questions."""
+    token_id = _require_invite_token(request)
+    limiter = request.app.state.limiter
+    client_ip = request.client.host if request.client else "unknown"
+    if not limiter.allow(client_ip):
+        raise HTTPException(status_code=429, detail="Rate limit exceeded")
+    if token_id is not None and not limiter.allow(f"token:{token_id}"):
+        raise HTTPException(status_code=429, detail="Rate limit exceeded")
+
+    custom_clarify = getattr(request.app.state, "clarify_fn", None)
+    if custom_clarify is not None:
+        return custom_clarify(req.question)
+
+    active_pipeline: AnswerPipeline | None = request.app.state.pipeline
+    catalog = active_pipeline._catalog if active_pipeline is not None else ()
+    return clarify_for_app(req.question, request.app.state.settings, catalog)
 
 
 @router.post("/feedback")

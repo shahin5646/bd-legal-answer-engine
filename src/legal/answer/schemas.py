@@ -17,6 +17,15 @@ class HistoryTurn(BaseModel):
     content: str = Field(min_length=1, max_length=2000)
 
 
+class ClarificationAnswer(BaseModel):
+    """Single HITL clarification question-answer pair."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    q: str = Field(min_length=1, max_length=500)
+    a: str = Field(default="", max_length=500)
+
+
 class AskRequest(BaseModel):
     """POST /api/ask request body."""
 
@@ -25,6 +34,8 @@ class AskRequest(BaseModel):
     question: str = Field(min_length=1, max_length=1000)
     history: list[HistoryTurn] = Field(default_factory=list, max_length=3)
     allow_repealed: bool = False
+    repealed_mode: Literal["auto", "always"] = "auto"
+    clarifications: list[ClarificationAnswer] = Field(default_factory=list, max_length=2)
 
     @field_validator("question")
     @classmethod
@@ -107,6 +118,8 @@ class RetrievedChunk(BaseModel):
     act_id: int
     text: str
     score: float
+    dense_score: float | None = None
+    fts_score: float | None = None
     metadata: CitationMetadata
 
 
@@ -117,3 +130,55 @@ class FeedbackRequest(BaseModel):
 
     answer_id: int = Field(ge=1)
     rating: Literal[-1, 1]
+
+
+class ContextPreviewRequest(BaseModel):
+    """POST /api/context/preview request body."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    draft: str = ""
+    history: list[HistoryTurn] = Field(default_factory=list, max_length=3)
+    history_ids: list[int] = Field(default_factory=list)
+    allow_repealed: bool = False
+
+
+class ContextPreviewResponse(BaseModel):
+    """Deterministic context and repeal preview matching /api/ask."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    turns_used: int
+    turns_cap: int = 3
+    carries_context: bool
+    reason: str
+    detected_act_ids: list[int] = Field(default_factory=list)
+    include_repealed: bool = False
+    repeal_reason: str | None = None
+
+
+class ClarifyRequest(BaseModel):
+    """POST /api/clarify request body."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    question: str = Field(min_length=1, max_length=1000)
+
+
+class ClarifyQuestion(BaseModel):
+    """Single HITL clarifying question."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: str
+    question: str
+    choices: list[str] = Field(default_factory=list)
+
+
+class ClarifyResponse(BaseModel):
+    """POST /api/clarify response."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    questions: list[ClarifyQuestion] = Field(default_factory=list)
+    boundary_notice: str | None = None

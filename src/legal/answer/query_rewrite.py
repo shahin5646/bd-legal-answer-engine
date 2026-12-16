@@ -10,20 +10,28 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from legal.answer.act_catalog import DEFAULT_ACT_CATALOG, CatalogAct, resolve_act
+from legal.answer.act_catalog import (
+    DEFAULT_ACT_CATALOG,
+    CatalogAct,
+    detect_repeal_intent,
+    resolve_act,
+)
 from legal.answer.normalizer import normalize_query
 
 logger = logging.getLogger(__name__)
 
 GROQ_BASE_URL = "https://api.groq.com/openai/v1"
 DEFAULT_REWRITE_MODEL = "openai/gpt-oss-120b"
+DEFAULT_REWRITE_MAX_TOKENS = 160
+_RATE_LIMIT_UNTIL_MONOTONIC = 0.0
 
 REWRITE_SYSTEM_PROMPT = (
     "You rewrite legal search queries for Bangladesh statutes. "
     "Normalize wording, expand abbreviations, translate Bangla or mixed Bangla-English "
     "into plain English, and make vague questions more specific. "
     "NEVER add, swap, or update an Act name, year, or section number that is not in the "
-    "original message. Do NOT decide whether a law is repealed or current. "
+    "original message. NEVER drop repeal-related wording (e.g., repealed, old law, replaced). "
+    "Do NOT decide whether a law is repealed or current. "
     "If the question is already clear, return it unchanged. "
     'Return strict JSON matching {"rewritten_query": "..."}.'
 )
@@ -92,7 +100,32 @@ def _validate_rewrite(
         if phrase not in orig_lower:
             return "guardrail_invented_act"
 
+    orig_repeal, _ = detect_repeal_intent(orig_norm, catalog)
+    if orig_repeal:
+        cand_repeal, _ = detect_repeal_intent(cand_norm, catalog)
+        if not cand_repeal:
+            return "guardrail_dropped_repeal_intent"
+
     return None
+
+
+def reset_rate_limit_cooldown() -> None:
+    """Reset module-level Groq 429 cooldown (for tests)."""
+    global _RATE_LIMIT_UNTIL_MONOTONIC
+    _RATE_LIMIT_UNTIL_MONOTONIC = 0.0
+
+
+def _parse_retry_after_seconds(exc: Exception, default: float = 5.0) -> float:
+    resp = getattr(exc, "response", None)
+    headers = getattr(resp, "headers", None) if resp is not None else None
+    raw = headers.get("retry-after") if headers is not None else None
+    if raw is None:
+        return default
+    try:
+        val = float(str(raw).strip())
+        return max(0.5, min(val, 60.0))
+    except ValueError:
+        return default
 
 
 def rewrite_query(
@@ -103,12 +136,17 @@ def rewrite_query(
     api_key: str | None = None,
     model: str = DEFAULT_REWRITE_MODEL,
     timeout_s: float = 4.0,
+    max_tokens: int = DEFAULT_REWRITE_MAX_TOKENS,
     catalog: Sequence[CatalogAct] = DEFAULT_ACT_CATALOG,
 ) -> RewriteResult:
     """Rewrite a user query via Groq with low reasoning effort and strict guardrails."""
+    global _RATE_LIMIT_UNTIL_MONOTONIC
     t0 = time.perf_counter()
     if not original.strip():
         return RewriteResult(rewritten=original, used=False, reason="empty_input")
+
+    if time.monotonic() < _RATE_LIMIT_UNTIL_MONOTONIC:
+        return RewriteResult(rewritten=original, used=False, reason="rate_limit_cooldown")
 
     if client is None:
         if not api_key:
@@ -135,6 +173,7 @@ def rewrite_query(
                 {"role": "user", "content": user_msg},
             ],
             reasoning_effort="low",
+            max_tokens=max_tokens,
             response_format={
                 "type": "json_schema",
                 "json_schema": {
@@ -182,6 +221,7 @@ def rewrite_query(
             reason = "timeout"
         elif status_code == 429 or "RateLimit" in exc_name:
             reason = "rate_limit_429"
+            _RATE_LIMIT_UNTIL_MONOTONIC = time.monotonic() + _parse_retry_after_seconds(exc)
         elif isinstance(exc, (json.JSONDecodeError, ValueError, KeyError, TypeError, AttributeError)):
             reason = "malformed_output"
         else:

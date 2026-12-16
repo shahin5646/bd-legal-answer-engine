@@ -44,6 +44,7 @@ def create_app(
     feedback_writer: Callable[[FeedbackRequest], None] | None = None,
     answer_writer: Callable[[AnswerOutcome, str], None] | None = None,
     ops_reader: Callable[[], dict[str, Any]] | None = None,
+    clarify_fn: Callable[[str], Any] | None = None,
     rate_limit_per_min: int = 30,
 ) -> FastAPI:
     """Create configured FastAPI app with explicit CORS, rate limiting, and routers."""
@@ -72,6 +73,7 @@ def create_app(
     app.state.feedback_writer = feedback_writer
     app.state.answer_writer = answer_writer
     app.state.ops_reader = ops_reader
+    app.state.clarify_fn = clarify_fn
     app.state.settings = cfg
 
     app.include_router(health_router)

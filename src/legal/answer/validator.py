@@ -16,6 +16,7 @@ _SEC_REF_RE = re.compile(
     r"\bsection\s+([0-9]+[A-Za-z]*)\s+of\s+(?:the\s+)?([A-Z][A-Za-z0-9\s,'’\-]+?(?:\d{4})?)(?=[,.;:\)]|$)",
     re.IGNORECASE,
 )
+_BARE_SEC_REF_RE = re.compile(r"\bsection\s+([0-9]+[A-Za-z]*)\b(?!\s+of\b)", re.IGNORECASE)
 _FIGURE_RE = re.compile(r"\b\d+(?:[.,]\d+)?\b")
 _REPEAL_WORD_RE = re.compile(r"\brepeal(?:ed|ing|s)?\b", re.IGNORECASE)
 
@@ -125,6 +126,20 @@ def validate_sentence(
                 break
         if not matched:
             return None, f"wrong_section_ref:section {sec_num_raw} of {act_ref_raw.strip()}", None
+
+    # 3b. Verify bare "section N" references match a cited chunk's section_number or appear in its text
+    for sec_num_raw in _BARE_SEC_REF_RE.findall(sentence.sentence_text):
+        sec_num = bangla_to_arabic_digits(sec_num_raw).strip().lower()
+        in_meta = any(
+            bangla_to_arabic_digits(c.metadata.section_number).strip().lower() == sec_num
+            for c in cited_chunks
+        )
+        in_text = any(
+            re.search(rf"\b(?:section|sec\.?)\s+{re.escape(sec_num)}\b", ct, re.IGNORECASE)
+            for ct in cited_texts_digits
+        )
+        if not (in_meta or in_text):
+            return None, f"wrong_section_ref:section {sec_num_raw}", None
 
     # 4. Verify every figure (year, amount, period, number) appears in a cited chunk or metadata
     norm_sentence = bangla_to_arabic_digits(sentence.sentence_text)

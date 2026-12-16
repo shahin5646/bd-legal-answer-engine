@@ -28,8 +28,8 @@ _BANGLA_MONTHS = {
     "ডিসেম্বর": 12,
 }
 
-# Section number at start of txt-details: "151.", "12A.", "১।", "৪."
-_SEC_NUM_RE = re.compile(r"^\s*([0-9]+[A-Za-z]*|[০-৯]+)\s*[.।]")
+# Section number at start of txt-details: "151.", "12A.", "[6A.", "১।", "৪."
+_SEC_NUM_RE = re.compile(r"^\s*[\[\s]*([0-9]+[A-Za-z]*|[০-৯]+)\s*[.।]")
 # Subsection markers inside section body: "(1)", "(a)", "(১)", "(ক)"
 _SUBSEC_RE = re.compile(
     r"(?:^|\n|[.।]\s+)(\([0-9a-zA-Z০-৯অ-হ]+\)\s+.*?)(?=(?:\n\s*\([0-9a-zA-Z০-৯অ-হ]+\)\s+)|\Z)",

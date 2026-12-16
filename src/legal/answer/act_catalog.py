@@ -19,6 +19,26 @@ _WS_RE = re.compile(r"\s+")
 _YEAR_RE = re.compile(r"\b(1[89]\d{2}|20\d{2})\b")
 _TRAILING_YEAR_RE = re.compile(r",?\s*\b(1[89]\d{2}|20\d{2})\b$")
 
+REPEAL_INTENT_KEYWORDS: tuple[str, ...] = (
+    "repealed",
+    "repeal",
+    "old law",
+    "replaced",
+    "no longer in force",
+    "formerly",
+    "superseded",
+    "abolished",
+    "rescinded",
+    "revoked",
+    "রহিত",
+    "বিলুপ্ত",
+    "বাতিল",
+    "পূর্বের আইন",
+    "পুরনো আইন",
+    "পুরাতন আইন",
+)
+_BANGLA_CHAR_RE = re.compile(r"[\u0980-\u09FF]")
+
 
 @dataclass(frozen=True)
 class CatalogAct:
@@ -193,3 +213,27 @@ def resolve_act(query: str, catalog: Sequence[CatalogAct]) -> ActResolution | No
                 if best is None or score > best.score:
                     best = ActResolution(act=act, matched_term=phrase, score=score)
     return best
+
+
+def detect_repeal_intent(
+    query: str,
+    catalog: Sequence[CatalogAct] = DEFAULT_ACT_CATALOG,
+) -> tuple[bool, str | None]:
+    """Detect repeal intent via English/Bangla keywords or resolved repealed catalog Act."""
+    norm_q = normalize_query(query)
+    if not norm_q:
+        return False, None
+    lower_q = norm_q.lower()
+
+    for kw in REPEAL_INTENT_KEYWORDS:
+        if _BANGLA_CHAR_RE.search(kw):
+            if kw in norm_q:
+                return True, f"keyword:{kw}"
+        elif re.search(rf"(?<!\w){re.escape(kw)}(?!\w)", lower_q):
+            return True, f"keyword:{kw}"
+
+    res = resolve_act(norm_q, catalog)
+    if res is not None and res.act.status == "repealed":
+        return True, f"repealed_act:{res.act.title}"
+
+    return False, None

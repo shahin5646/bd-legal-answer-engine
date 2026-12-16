@@ -32,6 +32,9 @@ export interface DonePayload {
   mode: "answered" | "withheld" | "abstained" | "refused" | string;
   withheld_reason: string | null;
   reason_code?: string | null;
+  used_context?: boolean;
+  include_repealed?: boolean;
+  repeal_reason?: string | null;
   rewrite_used?: boolean;
   rewrite_reason?: string | null;
   rewrite_latency_ms?: number;
@@ -53,4 +56,62 @@ export interface CrawlerOps {
   pages_per_sec?: number;
   error_rate?: number;
   queue_length?: number;
+}
+
+export type RequestErrorKind =
+  | "network"
+  | "rate_limit"
+  | "spend_cap"
+  | "not_ready"
+  | "server";
+
+export interface ExchangeError {
+  kind: RequestErrorKind;
+  message: string;
+}
+
+export interface Exchange {
+  id: number;
+  question: string;
+  sentences: StreamedSentence[];
+  notice: string | null;
+  done: DonePayload | null;
+  feedbackSent: -1 | 1 | null;
+  error?: ExchangeError | null;
+  aborted?: boolean;
+}
+
+export interface Conversation {
+  id: string;
+  title: string;
+  updatedAt: number;
+  exchanges: Exchange[];
+}
+
+export type ThemeMode = "light" | "dark";
+
+export interface ContextPreview {
+  turns_used: number;
+  turns_cap: number;
+  carries_context: boolean;
+  reason: string;
+  detected_act_ids: number[];
+  include_repealed: boolean;
+  repeal_reason: string | null;
+}
+
+export interface ClarifyQuestion {
+  id: string;
+  question: string;
+  choices: string[];
+}
+
+export interface ClarifyResponse {
+  questions: ClarifyQuestion[];
+  boundary_notice: string | null;
+}
+
+export interface ClarificationAnswer {
+  q: string;
+  a: string;
 }

@@ -16,7 +16,12 @@ from legal.answer.act_catalog import DEFAULT_ACT_CATALOG, CatalogAct
 from legal.answer.cache import ExactQueryCache
 from legal.answer.interfaces import ANSWER_PATH_VERSION
 from legal.answer.pipeline import AnswerPipeline
-from legal.answer.query_rewrite import RewriteResult, rewrite_query
+from legal.answer.query_rewrite import (
+    DEFAULT_REWRITE_MAX_TOKENS,
+    RewriteResult,
+    reset_rate_limit_cooldown,
+    rewrite_query,
+)
 from legal.answer.schemas import (
     AnswerPayload,
     AnswerSentence,
@@ -94,6 +99,7 @@ def test_groq_client_params_and_valid_rewrite() -> None:
     assert len(fake.calls) == 1
     assert fake.calls[0]["model"] == "openai/gpt-oss-120b"
     assert fake.calls[0]["reasoning_effort"] == "low"
+    assert fake.calls[0]["max_tokens"] == DEFAULT_REWRITE_MAX_TOKENS
     assert fake.calls[0]["response_format"]["type"] == "json_schema"
     assert fake.calls[0]["response_format"]["json_schema"]["strict"] is True
 
@@ -135,27 +141,48 @@ def test_guardrail_rejects_invented_act_year_section_and_length() -> None:
     assert res_long.used is False
     assert res_long.reason == "length_cap_exceeded"
 
+    # Dropped repeal-intent wording
+    fake_drop_repeal = _FakeGroqClient(
+        json.dumps({"rewritten_query": "explosives punishment under Bangladesh statutes"})
+    )
+    res_repeal = rewrite_query("What is the old law on explosives?", [], client=fake_drop_repeal)
+    assert res_repeal.used is False
+    assert res_repeal.reason == "guardrail_dropped_repeal_intent"
+
 
 def test_timeout_429_and_malformed_fall_back_to_original(caplog: pytest.LogCaptureFixture) -> None:
-    with caplog.at_level(logging.WARNING):
-        res_to = rewrite_query("explosion penalty", [], client=_FakeGroqClient(exc=TimeoutError("timed out")))
-        assert res_to.used is False
-        assert res_to.rewritten == "explosion penalty"
-        assert res_to.reason == "timeout"
+    reset_rate_limit_cooldown()
+    try:
+        with caplog.at_level(logging.WARNING):
+            res_to = rewrite_query("explosion penalty", [], client=_FakeGroqClient(exc=TimeoutError("timed out")))
+            assert res_to.used is False
+            assert res_to.rewritten == "explosion penalty"
+            assert res_to.reason == "timeout"
 
-        err_429 = RuntimeError("rate limited")
-        err_429.status_code = 429  # type: ignore[attr-defined]
-        res_429 = rewrite_query("explosion penalty", [], client=_FakeGroqClient(exc=err_429))
-        assert res_429.used is False
-        assert res_429.rewritten == "explosion penalty"
-        assert res_429.reason == "rate_limit_429"
+            err_429 = RuntimeError("rate limited")
+            err_429.status_code = 429  # type: ignore[attr-defined]
+            err_429.response = SimpleNamespace(headers={"retry-after": "2"})  # type: ignore[attr-defined]
+            fake_429 = _FakeGroqClient(exc=err_429)
+            res_429 = rewrite_query("explosion penalty", [], client=fake_429)
+            assert res_429.used is False
+            assert res_429.rewritten == "explosion penalty"
+            assert res_429.reason == "rate_limit_429"
 
-        res_bad = rewrite_query("explosion penalty", [], client=_FakeGroqClient(response_text="not json"))
-        assert res_bad.used is False
-        assert res_bad.rewritten == "explosion penalty"
-        assert res_bad.reason == "malformed_output"
+            # Subsequent call during Retry-After cooldown skips client and fails open.
+            res_cd = rewrite_query("explosion penalty", [], client=fake_429)
+            assert res_cd.used is False
+            assert res_cd.reason == "rate_limit_cooldown"
+            assert len(fake_429.calls) == 1
 
-    assert any("timeout" in r.message for r in caplog.records)
+            reset_rate_limit_cooldown()
+            res_bad = rewrite_query("explosion penalty", [], client=_FakeGroqClient(response_text="not json"))
+            assert res_bad.used is False
+            assert res_bad.rewritten == "explosion penalty"
+            assert res_bad.reason == "malformed_output"
+
+        assert any("timeout" in r.message for r in caplog.records)
+    finally:
+        reset_rate_limit_cooldown()
 
 
 @pytest.mark.asyncio

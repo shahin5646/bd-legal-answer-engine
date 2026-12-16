@@ -17,7 +17,8 @@ NOT_LEGAL_ADVICE_LINE = "Not legal advice. Check the official source before rely
 
 def format_repeal_text(notice: str) -> str:
     """Format the fixed repeal notice text."""
-    return FIXED_TEXT_REPEAL_TEMPLATE.format(notice=notice)
+    cleaned = notice.strip().rstrip(".")
+    return FIXED_TEXT_REPEAL_TEMPLATE.format(notice=cleaned)
 
 
 def format_staleness_text(crawled_at: date | datetime) -> str:

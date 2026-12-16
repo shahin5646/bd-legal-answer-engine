@@ -49,7 +49,7 @@ def test_eval_runner_matches_api_pipeline_settings_and_code() -> None:
     api_pipeline = build_answer_pipeline(cfg, llm=_DummyLLM())
     assert isinstance(api_pipeline, AnswerPipeline)
     assert isinstance(api_pipeline._retriever, PostgresFTSRetriever)
-    assert api_pipeline._retriever._database_url == cfg.database_url
+    assert api_pipeline._retriever._database_url == cfg.answer_database_url()
     assert eval_runner.build_answer_pipeline is build_answer_pipeline
     assert "build_answer_pipeline" in inspect.getsource(eval_runner.run_golden_eval)
 

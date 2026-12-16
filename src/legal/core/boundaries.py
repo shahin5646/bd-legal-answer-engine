@@ -40,6 +40,17 @@ _BD_OUT_OF_JURISDICTION_PATTERNS = [
     re.compile(p, re.IGNORECASE) for p in _FOREIGN_JURISDICTION_PATTERNS
 ]
 
+_NON_STATUTORY_PATTERNS = [
+    re.compile(p, re.IGNORECASE)
+    for p in (
+        r"\b(?:write|debug|fix|refactor)\s+(?:a\s+)?(?:python|javascript|typescript|java|c\+\+|sql|html|css|bash)\b",
+        r"\b(?:nullpointerexception|syntaxerror|typeerror|stack\s+overflow)\b",
+        r"\b(?:weather\s+forecast|how\s+humid|temperature\s+today|rain\s+tomorrow)\b",
+        r"\b(?:recipe\s+for|how\s+do\s+i\s+cook|ingredients\s+for|bake\s+a\s+cake)\b",
+        r"\b(?:derivative\s+of|integral\s+of|quadratic\s+equation|solve\s+for\s+x)\b",
+    )
+]
+
 
 def check_query_boundary(question: str) -> str | None:
     """Return an exact-match fixed refusal/boundary text if out of scope, else None."""
@@ -47,5 +58,7 @@ def check_query_boundary(question: str) -> str | None:
     if any(p.search(q) for p in _BD_PERSONAL_ADVICE_PATTERNS):
         return FIXED_TEXT_ADVICE_REFUSAL
     if any(p.search(q) for p in _BD_OUT_OF_JURISDICTION_PATTERNS):
+        return FIXED_TEXT_NOT_IN_INDEX
+    if any(p.search(q) for p in _NON_STATUTORY_PATTERNS):
         return FIXED_TEXT_NOT_IN_INDEX
     return None
